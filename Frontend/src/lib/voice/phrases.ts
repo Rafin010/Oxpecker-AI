@@ -59,8 +59,8 @@ export const VOICE_TIME_WARNING: Line = {
 };
 
 export const VOICE_SAFETY_LINE: Line = {
-  bn: "এই সহকারী ডাক্তার নয়, জরুরি অবস্থায় সরাসরি হাসপাতালে যান বা ৯৯৯-এ কল করুন।",
-  en: "This assistant is not a doctor, in an emergency go straight to a hospital or call 999.",
+  bn: "জরুরি অবস্থায় ৯৯৯-এ কল করুন।",
+  en: "For an emergency, call 999.",
 };
 
 /**

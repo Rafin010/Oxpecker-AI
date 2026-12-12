@@ -1,17 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isVoiceAssistantEnabled } from "@/lib/voice/flags";
-import { prewarmVoiceCache } from "@/lib/voice/azure-speech";
-import { prewarmGeminiCache } from "@/lib/voice/gemini-speech";
 import { isAnyTtsConfigured, synthesizeWithFallback } from "@/lib/voice/tts-provider";
+import { brainProviderChain } from "@/lib/voice/brain";
 import {
   checkDailyCaps,
   createVoiceSession,
   getVoiceMemory,
   VOICE_REOPEN_WINDOW_MS,
 } from "@/lib/voice/session-store";
-import { allGreetingVariants, buildGreeting } from "@/lib/voice/greeting";
+import { buildGreeting, generateNaturalGreeting } from "@/lib/voice/greeting";
 import { recordTtsChars, VOICE_LIMITS } from "@/lib/voice/limits";
-import { allVoiceLines, VOICE_SAFETY_LINE } from "@/lib/voice/phrases";
+import { VOICE_SAFETY_LINE } from "@/lib/voice/phrases";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { requireSessionUser } from "@/lib/server-auth";
 
@@ -20,10 +19,8 @@ export const dynamic = "force-dynamic";
 /**
  * POST /api/ai/voice/session — start a voice call.
  *
- * There is NO fixed greeting. It is built from context (see greeting.ts):
- * a recent unfinished problem is offered for continuation, a quick re-open
- * gets a minimal "yes, go ahead", a returning caller gets a rotated
- * welcome-back, and only a first-time caller hears the full welcome.
+ * The greeting is generated from live caller/session context (see greeting.ts).
+ * It never introduces the product or recites a fixed medical disclaimer.
  *
  * The greeting's audio is returned in the SAME response (base64 MP3) so the
  * assistant starts speaking without a second round trip.
@@ -54,6 +51,13 @@ export async function POST(req: NextRequest) {
       { status: 503 }
     );
   }
+  if (brainProviderChain().length === 0) {
+    console.error("[Oxpecker Voice] code=VOICE_GREETING_NO_BRAIN_PROVIDER");
+    return NextResponse.json(
+      { enabled: true, configured: true, error: "এখন উত্তর তৈরি করা যাচ্ছে না। একটু পরে আবার কল করুন।", code: "VOICE_GREETING_NO_BRAIN_PROVIDER" },
+      { status: 503 }
+    );
+  }
 
   const ip = getClientIp(req);
   const capMessage = checkDailyCaps(user.id || ip, ip);
@@ -73,30 +77,41 @@ export async function POST(req: NextRequest) {
   // Prefer server memory for "how long ago"; fall back to the client's clock.
   const sincePreviousMs = serverSince ?? clientSince;
 
+  const patientName =
+    typeof body?.patientName === "string" ? body.patientName : user.name || "Patient";
+  const phone = typeof body?.phone === "string" ? body.phone : null;
+  const greetingContext = {
+    patientName: patientName === "Patient" ? null : patientName,
+    serverSessionsBefore: memory ? memory.sessions : 0,
+    clientSeenBefore: body?.voiceSeenBefore === true,
+    sincePreviousMs,
+    carryOverSummary: memory?.lastSummary || null,
+    previousSpeciality: memory?.lastSpeciality || null,
+    previousBooked: Boolean(memory?.lastBooked),
+    reopenWindowMs: VOICE_REOPEN_WINDOW_MS,
+  };
+  const greeting = buildGreeting(greetingContext);
+  const generated = await generateNaturalGreeting(greetingContext);
+  if (!generated) {
+    console.error("[Oxpecker Voice] code=VOICE_GREETING_GENERATION_FAILED");
+    return NextResponse.json(
+      { enabled: true, configured: true, error: "এখন উত্তর তৈরি করা যাচ্ছে না। একটু পরে আবার কল করুন।", code: "VOICE_GREETING_GENERATION_FAILED" },
+      { status: 503 }
+    );
+  }
   const session = createVoiceSession({
     userId: user.id,
     ip,
     organizationId: user.organizationId || "org-default",
-    patientName: typeof body?.patientName === "string" ? body.patientName : user.name || "Patient",
-    phone: typeof body?.phone === "string" ? body.phone : null,
+    patientName,
+    phone,
     consentToStoreTranscript: body?.consentToStoreTranscript === true,
     userLat: num(body?.lat),
     userLng: num(body?.lng),
   });
 
-  const greeting = buildGreeting({
-    patientName: session.patientName === "Patient" ? null : session.patientName,
-    serverSessionsBefore: memory ? memory.sessions : 0,
-    clientSeenBefore: body?.voiceSeenBefore === true,
-    sincePreviousMs,
-    previousLang: memory?.lastLang || null,
-    carryOverSummary: memory?.lastSummary || null,
-    previousSpeciality: memory?.lastSpeciality || null,
-    previousBooked: Boolean(memory?.lastBooked),
-    reopenWindowMs: VOICE_REOPEN_WINDOW_MS,
-  });
-  session.lang = greeting.lang;
-  session.transcript.push({ role: "assistant", text: greeting.text });
+  session.lang = "bn";
+  session.transcript.push({ role: "assistant", text: generated.text });
 
   // Continue an unfinished conversation: carry its context into this call.
   if (greeting.carriesOver && memory) {
@@ -105,25 +120,17 @@ export async function POST(req: NextRequest) {
     session.carriedOver = true;
   }
 
-  // Fixed call-control lines are pre-warmed once so they never pay a cold synthesis.
-  // Azure pre-warms every line (it charges per character). Gemini does NOT:
-  // its free tier charges nothing but enforces a quota, so a bulk pre-warm
-  // would burn a large share of it before the first real call. Gemini's
-  // pre-warm is opt-in (GEMINI_TTS_PREWARM=true) and hard-capped.
-  prewarmVoiceCache([...allVoiceLines(), ...allGreetingVariants()]);
-  prewarmGeminiCache([...allGreetingVariants()]);
-
   // Synthesize the greeting now and ship it with the session (saves a round trip).
   const t0 = Date.now();
   let audio: string | null = null;
   let audioType: string | null = null;
   let ttsProvider: string | null = null;
   try {
-    const spoken = await synthesizeWithFallback(greeting.text);
+    const spoken = await synthesizeWithFallback(generated.text);
     audio = spoken.audio.toString("base64");
     audioType = spoken.contentType;
     ttsProvider = spoken.provider;
-    recordTtsChars(session.usage, spoken.provider, greeting.text.length);
+    recordTtsChars(session.usage, spoken.provider, generated.text.length);
     session.usage.dataBytes += spoken.audio.length;
   } catch (error) {
     audio = null;
@@ -132,7 +139,7 @@ export async function POST(req: NextRequest) {
   }
   const ttsMs = Date.now() - t0;
   console.info(
-    `[Oxpecker Voice] session session=${session.id} greeting=${greeting.kind} ttsMs=${ttsMs} audio=${audio ? "ok" : "none"} provider=${ttsProvider || "none"}`
+    `[Oxpecker Voice] session session=${session.id} greeting=${greeting.kind} brainProvider=${generated.provider} brainMs=${generated.ms} ttsMs=${ttsMs} audio=${audio ? "ok" : "none"} provider=${ttsProvider || "none"}`
   );
 
   return NextResponse.json(
@@ -143,7 +150,7 @@ export async function POST(req: NextRequest) {
       // The authoritative clock: the client counts from THIS instant, so the
       // header timer and the server's own limit can never disagree.
       startedAt: session.startedAt,
-      greeting: greeting.text,
+      greeting: generated.text,
       greetingKind: greeting.kind,
       safetyLine: VOICE_SAFETY_LINE,
       limits: { maxSessionSeconds: VOICE_LIMITS.maxSessionSeconds, warnAtSeconds: VOICE_LIMITS.warnAtSeconds },

@@ -261,7 +261,9 @@ export function isEnglishText(text: string): boolean {
 }
 
 export function azureTtsVoiceFor(text: string): { voice: string; lang: string } {
-  return isEnglishText(text)
+  // Mixed Bengali sentences (doctor/hospital names in Latin script) must stay
+  // on the Bengali neural voice; only entirely Latin replies use English TTS.
+  return isEnglishText(text) && !hasBengaliScript(text)
     ? { voice: process.env.AZURE_TTS_VOICE_EN || "en-US-JennyNeural", lang: "en-US" }
     : { voice: speechConfig().voice, lang: "bn-BD" };
 }

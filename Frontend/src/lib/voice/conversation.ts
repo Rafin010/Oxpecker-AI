@@ -52,19 +52,9 @@ export function looksBanglish(text: string): boolean {
   return words.filter((w) => BANGLISH_WORDS.test(w)).length >= 2;
 }
 
-/** Reply language: from the recogniser when known, else from the script used. */
-export function setLanguage(session: VoiceSession, text: string, detected?: "bn" | "en"): void {
-  if (detected === "bn") {
-    session.lang = "bn";
-  } else if (looksBanglish(text)) {
-    session.lang = "bn";
-  } else if (detected === "en") {
-    session.lang = "en";
-  } else if (dominantEnglish(text)) {
-    session.lang = "en";
-  } else if (/[\u0980-\u09FF]/.test(text)) {
-    session.lang = "bn";
-  }
+/** The voice assistant always replies in Bengali; STT language only affects recognition. */
+export function setLanguage(session: VoiceSession, _text: string, _detected?: "bn" | "en"): void {
+  session.lang = "bn";
 }
 
 function L(session: VoiceSession, line: Line): string {
@@ -282,7 +272,7 @@ export interface VoiceTurnResult {
   sessionEnded: boolean;
   warn150: boolean;
   /** Where the reply text came from (diagnostics / honest degradation). */
-  source: "brain" | "deterministic" | "directory";
+  source: "brain" | "deterministic" | "directory" | "system";
   brainMs: number;
 }
 
@@ -365,7 +355,7 @@ function applyExtraction(session: VoiceSession, d: Discussion): void {
 
 /** Run the brain; returns null (and counts the failure) when every provider fails. */
 async function discuss(session: VoiceSession, note: string): Promise<{ d: Discussion; ms: number } | null> {
-  const res = await askBrainJson<Partial<Discussion>>(brainMessages(session, note), { maxTokens: 220 });
+  const res = await askBrainJson<Partial<Discussion>>(brainMessages(session, note), { maxTokens: 180 });
   if (!res) {
     session.brainFailures += 1;
     console.warn(`[Oxpecker Voice] brain unavailable (consecutive failures: ${session.brainFailures})`);
@@ -393,10 +383,6 @@ async function discuss(session: VoiceSession, note: string): Promise<{ d: Discus
 // Deterministic lines + directory facts
 // ---------------------------------------------------------------------------
 
-const SUMMARY_REASK: Line = {
-  bn: "আমি কি তাহলে কাছের একজন ডাক্তার খুঁজে দেব? হ্যাঁ বা না বলুন।",
-  en: "Shall I find a doctor near you? Please say yes or no.",
-};
 const CHOOSE: Line = { bn: "কোনটা পছন্দ? নম্বরটা বলুন।", en: "Which one would you like? Say the number." };
 const BOOK_Q: Line = { bn: "বুক করে দেব?", en: "Shall I book it?" };
 
@@ -508,6 +494,16 @@ function reply(session: VoiceSession, partial: ReplyPartial): VoiceTurnResult {
 
 function fixed(session: VoiceSession, line: string, options: VoiceDoctor[] | null = null): VoiceTurnResult {
   return reply(session, { reply: line, options, source: "deterministic", brainMs: 0 });
+}
+
+/** A logged provider outage is a system state, never a fake conversational answer. */
+function brainUnavailable(session: VoiceSession): VoiceTurnResult {
+  return reply(session, {
+    reply: L(session, VOICE_LINES.connectionProblem),
+    options: session.stage === "options" ? session.options : null,
+    source: "system",
+    brainMs: 0,
+  });
 }
 
 function endWith(session: VoiceSession, text: string, source: VoiceTurnResult["source"] = "deterministic", brainMs = 0): VoiceTurnResult {
@@ -735,8 +731,11 @@ export async function handleVoiceTurn(
     case "problem":
     case "followup": {
       const r = await discuss(session, "");
-      if (r) applyExtraction(session, r.d);
-      else session.symptomSummary = session.symptomSummary || text.slice(0, 120);
+      if (!r) {
+        result = brainUnavailable(session);
+        break;
+      }
+      applyExtraction(session, r.d);
       if (r?.d.question && session.followUpsAsked < MAX_FOLLOW_UPS) {
         session.followUpsAsked += 1;
         session.stage = "followup";
@@ -751,10 +750,10 @@ export async function handleVoiceTurn(
       } else {
         session.stage = "summary";
         result = reply(session, {
-          reply: sanitizeSpokenReply(`${firstSentence(r?.d.ack ?? "", 20)} ${summaryQuestion(session)}`.trim()),
+          reply: sanitizeSpokenReply(`${firstSentence(r.d.ack, 20)} ${summaryQuestion(session)}`.trim()),
           options: null,
-          source: r ? "brain" : "deterministic",
-          brainMs: r?.ms ?? 0,
+          source: "brain",
+          brainMs: r.ms,
         });
       }
       break;
@@ -786,7 +785,7 @@ export async function handleVoiceTurn(
               source: "brain",
               brainMs: r.ms,
             })
-          : fixed(session, L(session, SUMMARY_REASK));
+          : brainUnavailable(session);
       }
       break;
     }
@@ -794,10 +793,29 @@ export async function handleVoiceTurn(
     case "location": {
       const r = await discuss(
         session,
-        "You just asked which area they live in. Take the place name from their answer into `location`. In `question` return null."
+        "You asked which area they live in. Extract an actual place name into `location`. If their answer does not contain a clear area, leave `location` null and ask one short Bengali question for the village or area in `question`; do not treat unrelated words as a location."
       );
-      if (r) applyExtraction(session, r.d);
-      if (!session.locationText) session.locationText = text.slice(0, 60);
+      if (!r) {
+        result = brainUnavailable(session);
+        break;
+      }
+      applyExtraction(session, r.d);
+      if (!session.locationText) {
+        const followup = typeof r.d.question === "string" && scriptMatchesLang(r.d.question, "bn")
+          ? firstSentence(r.d.question, 16)
+          : "";
+        if (!followup) {
+          result = brainUnavailable(session);
+          break;
+        }
+        result = reply(session, {
+          reply: sanitizeSpokenReply(`${ackInLang(session, r.d.ack, 16)} ${followup}`.trim()),
+          options: null,
+          source: "brain",
+          brainMs: r.ms,
+        });
+        break;
+      }
       if (wantsBudgetIncrease(text) && !session.budget) {
         session.budget = null;
         result = await presentOptions(session, L(session, { bn: "ঠিক আছে, বাজেট ছাড়াই খুঁজছি। ", en: "Okay, searching without any budget limit. " }));
@@ -871,6 +889,10 @@ export async function handleVoiceTurn(
       // Respond conversationally, and re-match if the speciality changed.
       const specialityBefore = session.speciality;
       const r = await discuss(session, CHOICE_NOTE);
+      if (!r) {
+        result = brainUnavailable(session);
+        break;
+      }
       if (r) applyExtraction(session, r.d);
       if (r && session.speciality && session.speciality !== specialityBefore) {
         result = await presentOptions(session);

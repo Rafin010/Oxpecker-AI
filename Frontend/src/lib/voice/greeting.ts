@@ -1,15 +1,10 @@
 /**
- * Context-aware greeting — a PURE function so it is unit-testable.
- *
- * There is NO single fixed greeting. What the caller hears depends on:
- *   1. A recent call's unfinished problem → offer to continue it (no greeting).
- *   2. Re-opened within the last few minutes → a minimal "yes, go ahead".
- *   3. Used voice before → one of several "welcome back" lines (rotated, so it
- *      is never the same sentence twice in a row).
- *   4. First time → a short welcome that says plainly what the assistant is.
- * Reconnects, audio recovery and network blips never trigger a greeting.
+ * The call opener is generated from live context. This module decides only
+ * which context to pass along; it does not contain conversational reply text.
  */
 import type { VoiceLang } from "./session-store";
+import { askBrainJson } from "./brain";
+import { sanitizeSpokenReply } from "./conversation";
 
 export interface GreetingContext {
   /** Logged-in patient's display name (null when unknown). */
@@ -20,8 +15,6 @@ export interface GreetingContext {
   clientSeenBefore: boolean;
   /** Milliseconds since the previous call started (null when none). */
   sincePreviousMs: number | null;
-  /** Language of the previous call. */
-  previousLang: VoiceLang | null;
   /** Previous call's unfinished problem (null when none / none recent). */
   carryOverSummary: string | null;
   previousSpeciality: string | null;
@@ -32,11 +25,56 @@ export interface GreetingContext {
 }
 
 export interface Greeting {
-  text: string;
   lang: VoiceLang;
   /** True when the previous problem is offered for continuation. */
   carriesOver: boolean;
   kind: "first" | "returning" | "reopened" | "continue";
+}
+
+export interface GeneratedGreeting {
+  text: string;
+  provider: string;
+  ms: number;
+}
+
+/** Generate a natural, caller-aware opening. It is not a rotated canned line. */
+export async function generateNaturalGreeting(ctx: GreetingContext): Promise<GeneratedGreeting | null> {
+  const firstName = cleanFirstName(ctx.patientName);
+  const name = firstName && /[\u0980-\u09FF]/.test(firstName) ? firstName : null;
+  const recent = ctx.sincePreviousMs != null && ctx.sincePreviousMs <= ctx.reopenWindowMs;
+  const canContinue = recent && ctx.carryOverSummary && !ctx.previousBooked && sameScript(ctx.carryOverSummary, "bn");
+  const summary = canContinue ? brief(sanitizeSpokenReply(ctx.carryOverSummary!, { clamp: false })) : null;
+  const situation = summary
+    ? `They recently discussed: ${summary}. Naturally ask whether they want to continue or talk about something else.`
+    : recent
+      ? "They just reopened the call. Acknowledge them briefly and let them continue."
+      : ctx.serverSessionsBefore > 0 || ctx.clientSeenBefore
+        ? "This is a returning caller. Greet them warmly without repeating an introduction."
+        : "This is a new caller. Start warmly and invite them to speak. Do not introduce the assistant or mention doctors unless the caller has raised that topic.";
+  const result = await askBrainJson<{ greeting?: string }>(
+    [
+      {
+        role: "system",
+        content: [
+          "Write one natural opening line for a real phone conversation with a person in Bangladesh.",
+          "Use conversational Bengali in Bengali script only. Sound warm, calm, and ordinary, not like a scripted service announcement or newsreader.",
+          "Do not say the assistant's name, describe the assistant, say you are not a doctor, list services, diagnose, or give medical advice.",
+          "Use the caller's first name only if it fits naturally. Keep the line brief, usually one sentence.",
+          "Return only JSON: {\"greeting\": string}.",
+        ].join(" "),
+      },
+      {
+        role: "user",
+        content: `${situation}${name ? ` Caller name: ${name}.` : ""}`,
+      },
+    ],
+    { maxTokens: 80, timeoutMs: 3000 }
+  );
+  const raw = typeof result?.json.greeting === "string" ? result.json.greeting.trim() : "";
+  const text = sanitizeSpokenReply(raw, { clamp: false });
+  const words = text.split(/\s+/).filter(Boolean);
+  if (!result || !/[\u0980-\u09FF]/.test(text) || /[A-Za-z]/.test(text) || words.length > 22) return null;
+  return { text, provider: result.provider, ms: result.ms };
 }
 
 /** A plausible first name: one word, letters only, not too long. */
@@ -45,23 +83,6 @@ export function cleanFirstName(name: string | null): string | null {
   const first = name.trim().split(/\s+/)[0] || "";
   const ok = first.length <= 18 && /^[\u0980-\u09FF\p{L}.'-]+$/u.test(first) && /\p{L}/u.test(first);
   return ok ? first : null;
-}
-
-const RETURNING_BN = [
-  (n: string) => `ওয়েলকাম ব্যাক${n}! আজ কী নিয়ে কথা বলতে চান?`,
-  (n: string) => `আবার স্বাগতম${n}। আজ কী জানতে চান?`,
-  (n: string) => `ওয়েলকাম ব্যাক${n}। বলুন, আজ কী সাহায্য লাগবে?`,
-];
-const RETURNING_EN = [
-  (n: string) => `Welcome back${n}! What would you like help with today?`,
-  (n: string) => `Good to hear from you${n}. What can I help with?`,
-  (n: string) => `Welcome back${n}. What would you like to talk about today?`,
-];
-const REOPENED_BN = ["জি, বলুন।", "হ্যাঁ, শুনছি।", "বলুন, আমি শুনছি।"];
-const REOPENED_EN = ["Yes, go ahead.", "I'm listening.", "Yes, I'm here."];
-
-function nameSuffix(first: string | null, en: boolean): string {
-  return first ? (en ? `, ${first}` : ` ${first}`) : "";
 }
 
 /** Shorten a carried-over summary so the greeting stays brief. */
@@ -85,71 +106,16 @@ function sameScript(text: string, lang: VoiceLang): boolean {
 }
 
 export function buildGreeting(ctx: GreetingContext): Greeting {
-  const first = cleanFirstName(ctx.patientName);
-  const lang: VoiceLang = ctx.previousLang === "en" ? "en" : "bn";
-  const en = lang === "en";
+  const lang: VoiceLang = "bn";
   const recent = ctx.sincePreviousMs != null && ctx.sincePreviousMs <= ctx.reopenWindowMs;
 
-  // 1) Continue an unfinished, recent conversation.
+  // Context only: all spoken content is generated by generateNaturalGreeting.
   if (recent && ctx.carryOverSummary && !ctx.previousBooked && sameScript(ctx.carryOverSummary, lang)) {
-    const s = brief(ctx.carryOverSummary);
-    return {
-      lang,
-      carriesOver: true,
-      kind: "continue",
-      text: en
-        ? `Earlier you mentioned ${s}. Would you like to continue with that, or talk about something else?`
-        : `আগে আপনি ${s} নিয়ে বলেছিলেন। সেটা নিয়েই কথা চালাবেন, নাকি অন্য কিছু?`,
-    };
+    return { lang, carriesOver: true, kind: "continue" };
   }
-
-  // 2) Re-opened quickly: no greeting at all.
   if (recent) {
-    const i = ctx.serverSessionsBefore % REOPENED_BN.length;
-    return { lang, carriesOver: false, kind: "reopened", text: en ? REOPENED_EN[i] : REOPENED_BN[i] };
+    return { lang, carriesOver: false, kind: "reopened" };
   }
-
-  // 3) Returning caller: rotated welcome-back line.
   const returning = ctx.serverSessionsBefore > 0 || ctx.clientSeenBefore;
-  if (returning) {
-    const i = Math.max(ctx.serverSessionsBefore, 1) % RETURNING_BN.length;
-    const n = nameSuffix(first, en);
-    return { lang, carriesOver: false, kind: "returning", text: en ? RETURNING_EN[i](n) : RETURNING_BN[i](n) };
-  }
-
-  // 4) First time.
-  return {
-    lang,
-    carriesOver: false,
-    kind: "first",
-    text: en
-      ? "Assalamu Alaikum! I'm the Oxpecker voice assistant. I'm not a doctor, but I can help you find the right one. How can I help you today?"
-      : "আসসালামু আলাইকুম! আমি Oxpecker-এর ভয়েস সহকারী। আমি ডাক্তার নয়, তবে সঠিক ডাক্তারের কাছে পৌঁছাতে সাহায্য করতে পারি। বলুন, কী নিয়ে সাহায্য লাগবে?",
-  };
-}
-
-/** All greeting variants (both languages) for TTS cache pre-warming. */
-export function allGreetingVariants(): string[] {
-  const base: GreetingContext = {
-    patientName: null,
-    serverSessionsBefore: 0,
-    clientSeenBefore: false,
-    sincePreviousMs: null,
-    previousLang: null,
-    carryOverSummary: null,
-    previousSpeciality: null,
-    previousBooked: false,
-    reopenWindowMs: 600_000,
-  };
-  const out: string[] = [];
-  for (const previousLang of ["bn", "en"] as const) {
-    for (let k = 0; k < 3; k++) {
-      out.push(
-        buildGreeting({ ...base, previousLang, serverSessionsBefore: k + 1, clientSeenBefore: true }).text,
-        buildGreeting({ ...base, previousLang, serverSessionsBefore: k + 1, sincePreviousMs: 1000 }).text
-      );
-    }
-    out.push(buildGreeting({ ...base, previousLang }).text);
-  }
-  return Array.from(new Set(out));
+  return { lang, carriesOver: false, kind: returning ? "returning" : "first" };
 }

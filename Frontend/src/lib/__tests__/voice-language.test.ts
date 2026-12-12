@@ -16,6 +16,7 @@ import {
   normalizeDigits,
   pickIndex,
   sanitizeSpokenReply,
+  setLanguage,
   wantsEndCall,
   wantsRepeat,
   detectDirectoryQuestion,
@@ -161,6 +162,12 @@ function run() {
     assert.equal(firstSentence("বুঝলাম। এখন কী করব?"), "বুঝলাম।");
   });
 
+  test("voice replies stay Bengali even when speech recognition returns English", () => {
+    const session = { lang: "en" } as any;
+    setLanguage(session, "I have had a headache since last night", "en");
+    assert.equal(session.lang, "bn");
+  });
+
   // --- STT language routing (values measured against the live resource) -----
   test("pickTranscript: English speech is not mistaken for Bengali gibberish", () => {
     // Measured: bn-BD returns Bengali-script phonetic gibberish at 0.65,
@@ -239,20 +246,19 @@ function run() {
   });
 
   // --- greeting -------------------------------------------------------------
-  test("greeting: first-time caller hears the safety framing", () => {
+  test("greeting: a first-time caller is marked for a fresh generated opener", () => {
     const g = buildGreeting({
       patientName: null,
       serverSessionsBefore: 0,
       clientSeenBefore: false,
       sincePreviousMs: null,
-      previousLang: "bn",
       carryOverSummary: null,
       previousSpeciality: null,
       previousBooked: false,
       reopenWindowMs: 600_000,
     });
     assert.equal(g.kind, "first");
-    assert.ok(g.text.includes("ডাক্তার নয়"), g.text);
+    assert.equal(g.lang, "bn");
   });
 
   test("greeting: a recent unfinished problem is offered for continuation", () => {
@@ -261,7 +267,6 @@ function run() {
       serverSessionsBefore: 2,
       clientSeenBefore: true,
       sincePreviousMs: 30_000,
-      previousLang: "bn",
       carryOverSummary: "তিন দিন ধরে মাথা ব্যথা",
       previousSpeciality: "Neurology",
       previousBooked: false,
@@ -269,7 +274,6 @@ function run() {
     });
     assert.equal(g.kind, "continue");
     assert.equal(g.carriesOver, true);
-    assert.ok(g.text.includes("মাথা ব্যথা"));
   });
 
   test("greeting: re-opened immediately does not repeat a full welcome", () => {
@@ -278,14 +282,12 @@ function run() {
       serverSessionsBefore: 3,
       clientSeenBefore: true,
       sincePreviousMs: 5_000,
-      previousLang: "bn",
       carryOverSummary: null,
       previousSpeciality: null,
       previousBooked: false,
       reopenWindowMs: 600_000,
     });
     assert.equal(g.kind, "reopened");
-    assert.ok(g.text.length < 40, g.text);
   });
 
   test("scriptMatchesLang: a summary is only quoted in its own script", () => {
@@ -301,15 +303,13 @@ function run() {
       serverSessionsBefore: 2,
       clientSeenBefore: true,
       sincePreviousMs: 30_000,
-      previousLang: "bn",
       carryOverSummary: "Headache started last night",
       previousSpeciality: null,
       previousBooked: false,
       reopenWindowMs: 600_000,
     });
     assert.equal(g.carriesOver, false);
-    assert.ok(!/Headache/.test(g.text), `mixed-script greeting: ${g.text}`);
-    assert.ok(/[\u0980-\u09FF]/.test(g.text));
+    assert.equal(g.kind, "reopened");
   });
 
   test("greeting: a junk display name is not spoken", () => {

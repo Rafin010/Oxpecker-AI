@@ -296,14 +296,14 @@ async function main() {
     }
   }
 
-  // 5) English mirroring on a fresh session.
+  // 5) The caller may speak English, but the voice assistant stays Bengali.
   {
     const s2 = await startSession();
     if (s2) {
       const res = await post("/api/ai/voice/turn", { sessionId: s2.sessionId, text: "I have had a headache since last night" });
       const data = await res.json();
-      const englishReply = !HAS_BN.test(data.reply) && HAS_LETTER.test(data.reply);
-      check("English turn: assistant mirrors English automatically", englishReply, String(data.reply).slice(0, 70));
+      const bengaliReply = HAS_BN.test(data.reply) && HAS_LETTER.test(data.reply);
+      check("English speech: assistant replies in Bengali", bengaliReply, String(data.reply).slice(0, 70));
     }
   }
 
