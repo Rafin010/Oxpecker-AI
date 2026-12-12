@@ -554,8 +554,7 @@ function ChatContent() {
         voiceCallEnabled={voiceEnabled}
       />
 
-      {/* v3: the voice call lives on /voice-call (opened in a new tab by the
-          call buttons) — no in-chat modal any more. */}
+      {/* Calls are opened in place by the app layout; chat state stays mounted. */}
     </div>
   );
 }
