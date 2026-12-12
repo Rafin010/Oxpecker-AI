@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Children, useEffect, useState } from "react";
 import { Sidebar } from "@/components/chat/Sidebar";
 import { ContextPanel } from "@/components/chat/ContextPanel";
 import { Menu } from "lucide-react";
@@ -38,6 +38,9 @@ export default function AppLayout({
   const [voiceSlip, setVoiceSlip] = useState<VoiceSlipData | null>(null);
   const pathname = usePathname();
   const { user } = useAuth();
+  // Next can supply multiple route children at this boundary. Normalize them
+  // once so every element has a stable key before rendering under AppLayout.
+  const routeChildren = Children.toArray(children);
   // Voice call entry point: chat page only, behind the feature flag (flag OFF = header unchanged).
   const showVoiceCall = pathname === "/chat" && isVoiceAssistantEnabled();
 
@@ -71,7 +74,7 @@ export default function AppLayout({
       <div className="min-h-screen bg-[#F8FAFC] flex flex-col selection:bg-slate-200 selection:text-slate-900">
         <Navbar />
         <main className="flex-1 pt-[72px] pb-16 md:pb-0">
-          {children}
+          {routeChildren}
         </main>
         <Footer showFeaturedHospitals={false} />
       </div>
@@ -189,7 +192,7 @@ export default function AppLayout({
               {!isSpecialRoute && pathname !== "/chat" && (!user?.role || user.role === "patient") && (
                 <HealthPassActivationBanner />
               )}
-              {children}
+              {routeChildren}
             </main>
           </div>
 
