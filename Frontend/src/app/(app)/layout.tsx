@@ -119,7 +119,7 @@ export default function AppLayout({
                     type="button"
                     onClick={() => { setVoiceSlip(null); setVoiceCallOpen(true); }}
                     aria-label="কল করুন"
-                    className="flex items-center gap-1.5 h-10 px-4 rounded-full bg-[#25D366] text-white text-sm font-bold hover:bg-[#1FB855] shrink-0"
+                    className="flex min-h-11 items-center gap-1.5 rounded-lg border border-green-800/10 bg-[#25D366] px-4 text-sm font-bold text-white shadow-none transition-colors hover:bg-[#1FB855] active:bg-green-700 shrink-0"
                   >
                     <FaPhoneIcon size={14} />
                     কল
@@ -151,7 +151,7 @@ export default function AppLayout({
                     type="button"
                     onClick={() => { setVoiceSlip(null); setVoiceCallOpen(true); }}
                     aria-label="কল করুন"
-                    className="flex items-center gap-1.5 h-10 px-5 rounded-full bg-[#25D366] text-white text-sm font-bold hover:bg-[#1FB855] shrink-0"
+                    className="flex min-h-11 items-center gap-1.5 rounded-lg border border-green-800/10 bg-[#25D366] px-5 text-sm font-bold text-white shadow-none transition-colors hover:bg-[#1FB855] active:bg-green-700 shrink-0"
                   >
                     <FaPhoneIcon size={14} />
                     কল করুন

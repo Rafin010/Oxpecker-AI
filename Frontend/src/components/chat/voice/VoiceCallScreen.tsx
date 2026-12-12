@@ -179,7 +179,7 @@ function ControlButton({
         onClick={onClick}
         aria-pressed={on}
         aria-label={label}
-        className={`w-16 h-16 rounded-full flex items-center justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700 ${tone}`}
+        className={`w-16 h-16 rounded-full flex items-center justify-center shadow-none active:scale-100 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700 ${tone}`}
       >
         {icon}
       </button>
@@ -204,7 +204,7 @@ function ErrorPanel({ info, onRetry }: { info: ErrorInfo; onRetry: () => void })
         <button
           type="button"
           onClick={onRetry}
-          className="mt-5 inline-flex items-center gap-2 px-6 py-3 rounded-full text-white font-bold text-base hover:brightness-95 active:scale-95 transition-all shadow-sm"
+          className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-lg border border-green-800/10 px-6 py-3 text-base font-bold text-white shadow-none transition-colors hover:brightness-95 active:brightness-90"
           style={{ backgroundColor: GREEN }}
         >
           আবার চেষ্টা করুন
@@ -1202,7 +1202,7 @@ export function VoiceCallScreen({
         <button
           type="button"
           onClick={() => void start()}
-          className="mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-full text-white font-bold text-base hover:brightness-95 active:scale-95 transition-all shadow-sm"
+          className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-lg border border-green-800/10 px-6 py-3 text-base font-bold text-white shadow-none transition-colors hover:brightness-95 active:brightness-90"
           style={{ backgroundColor: GREEN }}
         >
           <FaPhoneIcon size={16} /> আবার কল করুন
@@ -1398,7 +1398,7 @@ export function VoiceCallScreen({
             <button
               type="button"
               onClick={() => void handleTap()}
-              className="flex flex-col items-center gap-3 px-8 py-6 rounded-3xl bg-sky-600 text-white font-bold text-lg shadow-xl active:scale-95 transition-all"
+                className="flex min-h-11 flex-col items-center gap-3 rounded-lg bg-sky-700 px-8 py-6 text-lg font-bold text-white shadow-none transition-colors hover:bg-sky-800 active:bg-sky-900"
             >
               <VolumeX size={30} />
               শব্দ শুনতে এখানে একবার ট্যাপ করুন
@@ -1521,7 +1521,7 @@ export function VoiceCallScreen({
               <button
                 type="button"
                 onClick={() => void handleTap()}
-                className="flex flex-col items-center gap-3 px-8 py-6 rounded-3xl bg-sky-600 text-white font-bold text-lg shadow-xl active:scale-95 transition-all"
+                className="flex min-h-11 flex-col items-center gap-3 rounded-lg bg-sky-700 px-8 py-6 text-lg font-bold text-white shadow-none transition-colors hover:bg-sky-800 active:bg-sky-900"
               >
                 <VolumeX size={30} />
                 শব্দ শুনতে এখানে একবার ট্যাপ করুন

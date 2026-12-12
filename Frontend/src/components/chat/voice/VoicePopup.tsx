@@ -148,7 +148,7 @@ export function VoicePopup({
     <div
       role="region"
       aria-label="ভয়েস কল পপআপ"
-      className={`pointer-events-auto fixed z-[120] select-none rounded-[26px] border border-white/40 shadow-2xl backdrop-blur-xl max-[768px]:hidden ${
+      className={`pointer-events-auto fixed z-[120] select-none rounded-2xl border border-white/60 shadow-lg backdrop-blur-xl max-[768px]:hidden ${
         dragging ? "cursor-grabbing" : "cursor-grab"
       }`}
       style={{
@@ -197,7 +197,7 @@ export function VoicePopup({
             type="button"
             onClick={onToggleMute}
             aria-label={muted ? "আনমিউট" : "মিউট"}
-            className={`flex h-11 w-11 items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700 ${
+            className={`flex h-11 w-11 items-center justify-center rounded-lg shadow-none transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700 ${
               muted ? "bg-slate-800 text-white" : "bg-white/80 text-slate-700 hover:bg-white"
             }`}
           >
@@ -207,7 +207,7 @@ export function VoicePopup({
             type="button"
             onClick={onToggleSpeaker}
             aria-label={loud ? "স্পিকার" : "ইয়ারপিস"}
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-white/80 text-slate-700 hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
+            className="flex h-11 w-11 items-center justify-center rounded-lg bg-white/80 text-slate-700 shadow-none transition-colors hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
           >
             {loud ? <Volume2 size={19} /> : <Volume1 size={19} />}
           </button>
@@ -215,7 +215,7 @@ export function VoicePopup({
             type="button"
             onClick={onEnd}
             aria-label="কল শেষ করুন"
-            className="flex h-12 w-12 items-center justify-center rounded-full bg-red-600 text-white hover:bg-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-800"
+            className="flex h-12 w-12 items-center justify-center rounded-lg bg-red-600 text-white shadow-none transition-colors hover:bg-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-800"
           >
             <PhoneOff size={21} />
           </button>
