@@ -1248,8 +1248,8 @@ export function VoiceCallScreen({
               <p
                 className={
                   m.role === "user"
-                    ? "max-w-[85%] rounded-2xl rounded-br-md bg-slate-100 px-4 py-2.5 text-[15px] font-medium text-slate-500"
-                    : "max-w-[92%] rounded-2xl rounded-bl-md bg-sky-50 px-4 py-2.5 text-[17px] font-bold leading-relaxed text-slate-800"
+                    ? "max-w-[85%] rounded-2xl rounded-br-md bg-slate-100 px-4 py-2.5 text-[15px] font-normal text-slate-500"
+                    : "max-w-[92%] rounded-2xl rounded-bl-md bg-sky-50 px-4 py-2.5 text-[16px] font-normal leading-relaxed text-slate-800"
                 }
               >
                 {m.text}
@@ -1310,7 +1310,7 @@ export function VoiceCallScreen({
           </div>
 
           {/* STATUS — listening/speaking indicator for the transcript zone. */}
-          <p className="mt-4 text-center text-[20px] font-black text-slate-800" aria-live="polite">
+          <p className="mt-4 text-center text-[18px] font-medium text-slate-800" aria-live="polite">
             {statusText}
           </p>
           {phase === "connecting" && (
@@ -1452,7 +1452,7 @@ export function VoiceCallScreen({
               for the seconds to be visible in the popup too). Fixed height, so
               a long Bengali line can never push it around. */}
           <div className="px-5 pt-4 pb-1 shrink-0">
-            <p className="text-center text-[20px] font-black text-slate-800" aria-live="polite">
+            <p className="text-center text-[18px] font-medium text-slate-800" aria-live="polite">
               {statusText}
             </p>
             <div className="mt-1">

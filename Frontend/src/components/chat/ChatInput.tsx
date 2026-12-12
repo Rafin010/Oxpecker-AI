@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { Plus, Mic, Camera, ArrowRight, FileText, Activity, Image as ImageIcon, Pill, Apple, FileOutput, X, Paperclip, Stethoscope, Building2, User, HeartPulse } from "lucide-react";
-import { FaPhoneIcon } from "@/components/icons/FaPhoneIcon";
+import { Plus, Mic, Camera, ArrowRight, FileText, Activity, Image as ImageIcon, Pill, Apple, FileOutput, X, Paperclip, Stethoscope, Building2, User, HeartPulse, Phone } from "lucide-react";
 import { requestVoiceCallOpen } from "@/lib/voice/call-events";
 import { motion, AnimatePresence } from "framer-motion";
 import { useSpeechToText, VoiceMicButton, VoiceWaveform } from "./VoiceInput";
@@ -514,9 +513,9 @@ export function ChatInput({
                   e.stopPropagation();
                   requestVoiceCallOpen();
                 }}
-                className="h-12 w-12 shrink-0 rounded-full border border-green-800/15 bg-[#25D366] text-white shadow-none transition-colors hover:bg-[#1FB855] active:bg-green-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-800"
+                className="w-[32px] h-[32px] sm:w-[35px] sm:h-[35px] rounded-full flex items-center justify-center bg-green-500 text-white shadow-xs hover:bg-green-600 active:scale-95 transition-all duration-200"
               >
-                <FaPhoneIcon size={19} />
+                <Phone size={17} strokeWidth={2.5} />
               </button>
             ) : (
               <button 
