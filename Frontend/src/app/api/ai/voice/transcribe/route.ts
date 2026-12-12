@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isVoiceAssistantEnabled } from "@/lib/voice/flags";
-import { acceptedAudioContainer, isAzureSpeechConfigured, transcribeBilingual } from "@/lib/voice/azure-speech";
+import { acceptedAudioContainer, isAzureSpeechConfigured, transcribePreferred } from "@/lib/voice/azure-speech";
 import { getVoiceSession } from "@/lib/voice/session-store";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { requireSessionUser } from "@/lib/server-auth";
@@ -16,8 +16,8 @@ export const dynamic = "force-dynamic";
  * anything else is rejected with 415 and an explicit reason instead of being
  * mistaken for silence.
  *
- * Recognition runs Bengali-first with English in parallel; the reply language is
- * chosen from the result. Raw audio is processed in memory and never stored.
+ * Recognition starts in the caller's last spoken language and checks the other
+ * language only when the first result is uncertain. Raw audio is never stored.
  * If Azure Speech is not configured, returns 503 so the client falls back to
  * the browser Web Speech API already used by the text chat.
  */
@@ -66,13 +66,19 @@ export async function POST(req: NextRequest) {
   const contentType = file.type;
   const t0 = Date.now();
   try {
-    const { text, lang, durationSeconds, ms } = await transcribeBilingual(audio, contentType);
+    const preferredLanguage = session.lang === "en" ? "en" : "bn";
+    const { text, lang, durationSeconds, ms, strategy } = await transcribePreferred(
+      audio,
+      contentType,
+      preferredLanguage
+    );
     session.usage.sttSeconds += durationSeconds;
     session.usage.dataBytes += audio.length;
+    console.info(`[Oxpecker Voice] stt strategy=${strategy} lang=${lang} ms=${ms} bytes=${audio.length}`);
     // Latency instrumentation — visible to the client via header + body.
     return NextResponse.json(
-      { text, lang, sttMs: ms, bytes: audio.length },
-      { headers: { "X-STT-Ms": String(ms), "Server-Timing": `stt;dur=${ms}`, "Cache-Control": "no-store" } }
+      { text, lang, sttMs: ms, bytes: audio.length, strategy },
+      { headers: { "X-STT-Ms": String(ms), "X-STT-Strategy": strategy, "Server-Timing": `stt;dur=${ms}`, "Cache-Control": "no-store" } }
     );
   } catch {
     return NextResponse.json(

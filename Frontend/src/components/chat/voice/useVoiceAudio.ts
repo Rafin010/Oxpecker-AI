@@ -116,7 +116,7 @@ export function useVoiceAudio({
    * A streamed source starts playing as soon as the first MP3 frames arrive, so
    * the caller hears the first sentence while the rest is still being made.
    */
-  const playSource = useCallback((src: string, revoke?: string): Promise<PlayOutcome> => {
+  const playSource = useCallback((src: string, revoke?: string, onStarted?: () => void): Promise<PlayOutcome> => {
     return new Promise<PlayOutcome>((resolve) => {
       stopRef.current?.();
       stopRef.current = null;
@@ -126,6 +126,7 @@ export function useVoiceAudio({
       el.volume = volumeRef.current;
       audioRef.current = el;
       let settled = false;
+      let reportedStart = false;
       let detach: (() => void) | null = null;
       const settle = (outcome: PlayOutcome) => {
         if (settled) return;
@@ -143,6 +144,11 @@ export function useVoiceAudio({
       };
       el.onended = () => settle("ended");
       el.onerror = () => settle("error");
+      el.onplaying = () => {
+        if (reportedStart) return;
+        reportedStart = true;
+        onStarted?.();
+      };
       stopRef.current = () => settle("stopped");
       void (async () => {
         // Attach the analyser first (it decides the audible path), then play.
@@ -165,15 +171,18 @@ export function useVoiceAudio({
 
   /** Play an in-memory audio blob. */
   const play = useCallback(
-    (blob: Blob): Promise<PlayOutcome> => {
+    (blob: Blob, onStarted?: () => void): Promise<PlayOutcome> => {
       const url = URL.createObjectURL(blob);
-      return playSource(url, url);
+      return playSource(url, url, onStarted);
     },
     [playSource]
   );
 
   /** Play a server-streamed reply (chunked MP3). */
-  const playUrl = useCallback((url: string): Promise<PlayOutcome> => playSource(url), [playSource]);
+  const playUrl = useCallback(
+    (url: string, onStarted?: () => void): Promise<PlayOutcome> => playSource(url, undefined, onStarted),
+    [playSource]
+  );
 
   /** Interrupt / cancel whatever is playing right now. */
   const stop = useCallback(() => {

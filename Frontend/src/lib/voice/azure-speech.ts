@@ -138,6 +138,60 @@ export async function transcribeBilingual(
   return { ...chosen, durationSeconds, ms: Date.now() - t0 };
 }
 
+/**
+ * Prefer the caller's current language and only pay for a second recognizer
+ * when confidence is low. Measured Azure confidence separates Bengali speech
+ * (0.77–0.80) from English heard by the Bengali recognizer (0.45–0.65).
+ */
+export async function transcribePreferred(
+  audio: Buffer,
+  contentType: string,
+  preferred: "bn" | "en"
+): Promise<{ text: string; lang: "bn" | "en"; durationSeconds: number; ms: number; strategy: "preferred" | "fallback" }> {
+  const t0 = Date.now();
+  const firstCode: SttLang = preferred === "en" ? "en-US" : "bn-BD";
+  const secondCode: SttLang = preferred === "en" ? "bn-BD" : "en-US";
+  let first: Awaited<ReturnType<typeof transcribeUtterance>> | null = null;
+  let firstError: unknown;
+  try {
+    first = await transcribeUtterance(audio, contentType, firstCode);
+  } catch (error) {
+    firstError = error;
+  }
+
+  const expectedScript = first
+    ? preferred === "bn" ? hasBengaliScript(first.text) : !hasBengaliScript(first.text)
+    : false;
+  if (first?.text && first.confidence >= 0.72 && expectedScript) {
+    return {
+      text: first.text,
+      lang: preferred,
+      durationSeconds: first.durationSeconds,
+      ms: Date.now() - t0,
+      strategy: "preferred",
+    };
+  }
+
+  let second: Awaited<ReturnType<typeof transcribeUtterance>> | null = null;
+  try {
+    second = await transcribeUtterance(audio, contentType, secondCode);
+  } catch (error) {
+    if (!first?.text) throw firstError ?? error;
+  }
+
+  const failed = { text: "", durationSeconds: 0, confidence: 0 };
+  const bn = preferred === "bn" ? first ?? failed : second ?? failed;
+  const en = preferred === "en" ? first ?? failed : second ?? failed;
+  const chosen = pickTranscript(bn, en);
+  if (!chosen.text && firstError) throw firstError;
+  return {
+    ...chosen,
+    durationSeconds: (first?.durationSeconds ?? 0) + (second?.durationSeconds ?? 0),
+    ms: Date.now() - t0,
+    strategy: "fallback",
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Text-to-speech
 // ---------------------------------------------------------------------------

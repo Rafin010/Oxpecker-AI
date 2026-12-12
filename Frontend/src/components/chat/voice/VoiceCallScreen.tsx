@@ -28,6 +28,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, Loader2, Mic, MicOff, PhoneOff, Volume1, Volume2, VolumeX, WifiOff } from "lucide-react";
 import { FaPhoneIcon } from "@/components/icons/FaPhoneIcon";
 import { useAuth } from "@/context/AuthContext";
+import { useChatHistory } from "@/context/ChatHistoryContext";
 import { useVoiceRecorder } from "./useVoiceRecorder";
 import { useVoiceAudio, b64ToBlob, type PlayOutcome } from "./useVoiceAudio";
 import { useSpeechToText } from "../VoiceInput";
@@ -232,6 +233,7 @@ export function VoiceCallScreen({
   // start callback depends on stable values, not on the auth object's identity.
   const userName = user?.name ?? null;
   const userPhone = (user as { phone?: string } | null)?.phone ?? null;
+  const { createNewThread, addMessageToThread } = useChatHistory();
   const recorder = useVoiceRecorder();
   // Two separate levels: the caller's microphone and the assistant's own
   // playback. The waveform shows whichever one is actually the active voice.
@@ -265,6 +267,12 @@ export function VoiceCallScreen({
   const callRef = useRef(0); // call generation: stale async work is ignored
   const abortRef = useRef<AbortController | null>(null);
   const sessionIdRef = useRef<string | null>(null);
+  const voiceThreadIdRef = useRef<string | null>(null);
+  const addMessageToThreadRef = useRef(addMessageToThread);
+  addMessageToThreadRef.current = addMessageToThread;
+  const historyMessageSequenceRef = useRef(0);
+  const lastTimelineLineRef = useRef<{ role: "user" | "assistant"; text: string } | null>(null);
+  const speechEndAtRef = useRef<number | null>(null);
   /** Session that owns the join/leave cues — the cue key, so each call is once. */
   const soundKeyRef = useRef<string | null>(null);
   const langRef = useRef<"bn" | "en">("bn");
@@ -306,11 +314,21 @@ export function VoiceCallScreen({
   const pushLine = useCallback((role: "user" | "assistant", text: string): void => {
     const clean = text.trim();
     if (!clean) return;
+    const last = lastTimelineLineRef.current;
+    if (last && last.role === role && last.text === clean) return;
+    lastTimelineLineRef.current = { role, text: clean };
+    const at = Date.now();
     setTimeline((prev) => {
-      const last = prev[prev.length - 1];
-      if (last && last.role === role && last.text === clean) return prev;
-      return [...prev, { role, text: clean, at: Date.now() }].slice(-40);
+      return [...prev, { role, text: clean, at }].slice(-40);
     });
+    const threadId = voiceThreadIdRef.current;
+    if (threadId) {
+      addMessageToThreadRef.current(threadId, {
+        id: `voice_${callRef.current}_${++historyMessageSequenceRef.current}`,
+        role: role === "assistant" ? "bot" : "user",
+        content: clean,
+      });
+    }
   }, []);
 
   /** Keep system errors visible and try the configured server TTS once. */
@@ -343,8 +361,14 @@ export function VoiceCallScreen({
 
   /** Speak one line through the best available path. Reports what really happened. */
   const speakNow = useCallback(
-    async (id: number, text: string, media: SpokenMedia): Promise<PlayOutcome> => {
+    async (id: number, text: string, media: SpokenMedia, onFirstAudio?: () => void): Promise<PlayOutcome> => {
       if (!text) return "ended";
+      let audioStartReported = false;
+      const reportAudioStarted = () => {
+        if (audioStartReported) return;
+        audioStartReported = true;
+        onFirstAudio?.();
+      };
       lastSpokenRef.current = { text, media };
       setAssistantLine(text);
       pushLine("assistant", text);
@@ -357,14 +381,14 @@ export function VoiceCallScreen({
       // 1) The streamed reply: playback starts on the first sentence, while the
       //    rest of the answer is still being synthesised on the server.
       if (media?.url) {
-        const o = await audio.playUrl(media.url);
+        const o = await audio.playUrl(media.url, reportAudioStarted);
         if (o !== "error" || !isLive(id)) return o;
       }
       // 2) Audio that came WITH the response (the greeting). The server tells
       //    us the MIME type: Gemini returns a WAV, Azure an MP3, and a blob
       //    labelled with the wrong type is silently refused by the browser.
       if (media?.audio) {
-        const o = await audio.play(b64ToBlob(media.audio, media.audioType || "audio/mpeg"));
+        const o = await audio.play(b64ToBlob(media.audio, media.audioType || "audio/mpeg"), reportAudioStarted);
         if (o !== "error" || !isLive(id)) return o;
       }
       if (!isLive(id)) return "stopped";
@@ -379,7 +403,7 @@ export function VoiceCallScreen({
             signal: abortRef.current?.signal,
           });
           if (res.ok) {
-            const o = await audio.play(await res.blob());
+            const o = await audio.play(await res.blob(), reportAudioStarted);
             if (o !== "error") return o;
             console.error(`[Oxpecker Voice] code=TTS_AUDIO_PLAYBACK_FAILED provider=${res.headers.get("X-Tts-Provider") || "unknown"} voice=${res.headers.get("X-Tts-Voice") || "unknown"}`);
           } else {
@@ -408,7 +432,13 @@ export function VoiceCallScreen({
    * playback stops and that recording becomes the next utterance.
    */
   const say = useCallback(
-    async (id: number, text: string, media: SpokenMedia, interruptible = true): Promise<boolean> => {
+    async (
+      id: number,
+      text: string,
+      media: SpokenMedia,
+      interruptible = true,
+      onFirstAudio?: () => void
+    ): Promise<boolean> => {
       if (!isLive(id)) return false;
       setP("speaking");
       webSpeechRef.current.stopListening();
@@ -419,21 +449,28 @@ export function VoiceCallScreen({
       if (interruptible && !webSpeechMode && !mutedRef.current) {
         guard = recorder.startListening({
           guard: true,
+          onAutoStop: (speechEndedAt) => {
+            speechEndAtRef.current = speechEndedAt ?? performance.now();
+          },
           onSpeechStart: () => {
             interrupted = true;
             audio.stop(); // barge-in: the assistant yields immediately
           },
         });
       }
-      const outcome = await speakNow(id, text, media);
+      const outcome = await speakNow(id, text, media, onFirstAudio);
       if (!isLive(id)) return false;
       if (guard) {
         if (interrupted) {
           setP("listening");
           const blob = await guard; // resolves when the caller finishes
           if (!isLive(id)) return false;
-          if (blob) await flow.current.processUtterance(id, blob);
-          else flow.current.listen(id);
+          if (blob) {
+            await flow.current.processUtterance(id, blob, speechEndAtRef.current ?? undefined);
+          } else {
+            speechEndAtRef.current = null;
+            flow.current.listen(id);
+          }
           return false;
         }
         recorder.cancel(); // nobody interrupted: discard the guard recording
@@ -471,10 +508,11 @@ export function VoiceCallScreen({
   // ---- one utterance → transcript → reply ------------------------------------
 
   const processUtterance = useCallback(
-    async (id: number, blob: Blob): Promise<void> => {
+    async (id: number, blob: Blob, detectedSpeechEndAt?: number): Promise<void> => {
       if (!isLive(id)) return;
       setP("thinking");
-      const speechEndAt = performance.now(); // the caller stopped speaking
+      const speechEndAt = detectedSpeechEndAt ?? speechEndAtRef.current ?? performance.now();
+      speechEndAtRef.current = null;
       let text = "";
       let lang: "bn" | "en" | undefined;
       try {
@@ -593,17 +631,22 @@ export function VoiceCallScreen({
         }
 
         const replyAt = performance.now();
+        const replyReadyMs = speechEndAt ? Math.round(performance.now() - speechEndAt) : null;
         await say(
           id,
           String(data.reply || ""),
           { audio: data.audio ?? null, url: data.speech?.url ?? null, audioType: data.audioType ?? null },
-          !data.emergency
+          !data.emergency,
+          () => {
+            if (speechEndAt) {
+              console.info(
+                `[Oxpecker Voice] latency speechEndToFirstAudioMs=${Math.round(performance.now() - speechEndAt)} brainMs=${data.timings?.brainMs} llmMs=${data.timings?.llmMs}`
+              );
+            }
+          }
         );
-        if (speechEndAt) {
-          // Real end-to-end latency: caller stops speaking → reply ready to play.
-          console.info(
-            `[Oxpecker Voice] e2e speechEnd→reply=${Math.round(replyAt - speechEndAt)}ms  brain=${data.timings?.brainMs}ms llm=${data.timings?.llmMs}ms tts=${data.timings?.ttsMs}ms`
-          );
+        if (speechEndAt && replyReadyMs !== null) {
+          console.info(`[Oxpecker Voice] latency speechEndToReplyReadyMs=${replyReadyMs}`);
         }
         if (!isLive(id)) return;
         if (data.emergency) {
@@ -651,16 +694,21 @@ export function VoiceCallScreen({
       }
       let blob: Blob | null = null;
       try {
-        blob = await recorder.startListening();
+        blob = await recorder.startListening({
+          onAutoStop: (speechEndedAt) => {
+            speechEndAtRef.current = speechEndedAt ?? performance.now();
+          },
+        });
       } catch {
         blob = null;
       }
       // Another step may have taken over meanwhile (time-up, barge-in, cancel).
       if (!isLive(id) || phaseRef.current !== "listening") return;
       if (blob) {
-        await flow.current.processUtterance(id, blob);
+        await flow.current.processUtterance(id, blob, speechEndAtRef.current ?? undefined);
         return;
       }
+      speechEndAtRef.current = null;
       // Muted while waiting: the null blob is the mute, not silence from the caller.
       if (mutedRef.current) return;
       // Nothing was said: no upload and no "I can't hear you" nagging. Stay
@@ -784,6 +832,10 @@ export function VoiceCallScreen({
       notifyEnd(previous);
     }
     const id = ++callRef.current;
+    voiceThreadIdRef.current = createNewThread("ভয়েস কল");
+    historyMessageSequenceRef.current = 0;
+    lastTimelineLineRef.current = null;
+    speechEndAtRef.current = null;
     activeRef.current = true;
     startedAtRef.current = Date.now();
     abortRef.current = new AbortController();
@@ -905,7 +957,7 @@ export function VoiceCallScreen({
     await say(id, String(data.greeting), { audio: data.audio ?? null, url: null, audioType: data.audioType ?? null }, true);
     if (!isLive(id)) return;
     flow.current.listen(id);
-  }, [audio, endCall, notifyEnd, recorder, say, setP, speakErrorLine, userName, userPhone]);
+  }, [audio, createNewThread, endCall, notifyEnd, recorder, say, setP, speakErrorLine, userName, userPhone]);
 
   /** One tap — shown ONLY when the browser itself blocked audio (autoplay policy). */
   const handleTap = useCallback(async (): Promise<void> => {
@@ -1218,7 +1270,7 @@ export function VoiceCallScreen({
   // stays in the page; the popup never contains text.
   if (variant === "page") {
     return (
-      <div className="fixed inset-0 z-[100] flex min-h-[100dvh] flex-col bg-white">
+      <div lang={langRef.current} className="fixed inset-0 z-[100] flex min-h-[100dvh] flex-col bg-white font-bengali">
         <div
           className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 sm:px-6"
           style={{ paddingTop: "max(1.25rem, env(safe-area-inset-top))" }}
@@ -1326,7 +1378,8 @@ export function VoiceCallScreen({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-sm flex items-stretch sm:items-center justify-center"
+        lang={langRef.current}
+        className="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-sm flex items-stretch sm:items-center justify-center font-bengali"
         role="dialog"
         aria-modal="true"
         aria-label="Oxpecker AI ভয়েস কল"

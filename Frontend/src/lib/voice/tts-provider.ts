@@ -3,8 +3,8 @@
  * fails.
  *
  * The order is chosen by `TTS_PROVIDER`:
- *   "gemini" (default) → Gemini first, then Azure if it is configured
- *   "azure"            → Azure first, then Gemini when configured
+ *   "azure" (default)  → Azure first, then Gemini if it is configured
+ *   "gemini"           → Gemini first, then Azure when configured
  *
  * A provider that is not configured is simply not in the list, so an absent
  * key can never crash the voice flow: the chain shortens and the caller
@@ -31,9 +31,9 @@ export interface TtsResult {
   ms: number;
 }
 
-/** The configured preference. Unknown values fall back to "gemini". */
+/** The configured preference. Unknown values use the measured faster Bengali provider. */
 export function preferredTtsProvider(): TtsProvider {
-  return (process.env.TTS_PROVIDER || "gemini").trim().toLowerCase() === "azure" ? "azure" : "gemini";
+  return (process.env.TTS_PROVIDER || "azure").trim().toLowerCase() === "gemini" ? "gemini" : "azure";
 }
 
 /**

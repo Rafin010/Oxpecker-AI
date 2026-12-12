@@ -38,7 +38,7 @@ const SPEECH_START_FRAMES = 3; // ~3 frames above threshold = real speech
 // as an interruption (the assistant would otherwise cut itself off).
 const GUARD_START_LEVEL = 0.12;
 const GUARD_START_FRAMES = 5;
-const SILENCE_END_MS = 1_300; // end-of-speech after this much quiet
+const SILENCE_END_MS = 800; // shorter phone-like pause before handing the turn to the assistant
 const LEVEL_INTERVAL_MS = 60; // level callback cadence (~16/s)
 
 export type RecorderState = "idle" | "open" | "recording" | "denied" | "unavailable" | "unsupported";
@@ -48,7 +48,7 @@ export interface ListenOptions {
   guard?: boolean;
   onSpeechStart?: () => void;
   /** VAD decided the utterance ended — the blob follows via the returned promise. */
-  onAutoStop?: () => void;
+  onAutoStop?: (speechEndedAt?: number) => void;
 }
 
 /** All state of ONE utterance. Replaced wholesale by the next utterance. */
@@ -276,7 +276,7 @@ export function useVoiceRecorder() {
     const u = uttRef.current;
     if (!u || u.stopped) return;
     u.stopped = true;
-    u.opts.onAutoStop?.();
+    u.opts.onAutoStop?.(u.silenceSince || performance.now());
     try {
       u.recorder.stop();
     } catch {
