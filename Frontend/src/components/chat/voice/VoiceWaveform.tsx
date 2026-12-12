@@ -8,8 +8,6 @@
  * scale on the whole group, so the screen never looks frozen while the
  * assistant thinks. It is deliberately subtle and carries no information.
  */
-import { motion } from "framer-motion";
-
 const BARS = [0.35, 0.55, 0.8, 1, 0.8, 0.55, 0.35];
 
 export function VoiceWaveform({
@@ -24,26 +22,25 @@ export function VoiceWaveform({
   // Normalise: mic RMS is ~0..0.3 in speech, output analyser is scaled 0..1.
   const amount = Math.max(0, Math.min(1, level * 2.4));
   return (
-    <motion.div
-      className="flex items-center justify-center gap-1.5 h-10"
-      aria-hidden="true"
-      animate={active ? { scaleY: 1 } : { scaleY: [0.82, 1, 0.82] }}
-      transition={active ? { duration: 0.15 } : { duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
-    >
+    <div className="flex h-10 items-center justify-center gap-1.5" aria-hidden="true">
       {BARS.map((base, i) => {
         // Per-bar phase so the shape ripples instead of pulsing as one block.
         const wobble = 0.55 + 0.45 * Math.abs(Math.sin(i * 1.7 + amount * 7));
-        const h = active ? Math.max(0.12, Math.min(1, amount * base * wobble * 1.6)) : 0.16;
+        // Idle is a quiet, recognisable waveform instead of seven dots. While
+        // active, heights continue to follow the measured microphone/output level.
+        const h = active
+          ? Math.max(0.25, Math.min(1, amount * base * wobble * 1.6))
+          : 0.38 + base * 0.12;
         return (
           <span
             key={i}
-            className={`w-[5px] rounded-full transition-[height,background-color] duration-100 ease-out ${
+            className={`w-1.5 rounded-full transition-[height,background-color] duration-75 ease-out ${
               active ? color : "bg-slate-300"
             }`}
             style={{ height: `${Math.round(h * 100)}%` }}
           />
         );
       })}
-    </motion.div>
+    </div>
   );
 }

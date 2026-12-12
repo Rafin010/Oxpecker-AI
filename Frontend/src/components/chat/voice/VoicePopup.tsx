@@ -197,8 +197,9 @@ export function VoicePopup({
             type="button"
             onClick={onToggleMute}
             aria-label={muted ? "আনমিউট" : "মিউট"}
-            className={`flex h-11 w-11 items-center justify-center rounded-lg shadow-none transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700 ${
-              muted ? "bg-slate-800 text-white" : "bg-white/80 text-slate-700 hover:bg-white"
+            aria-pressed={muted}
+            className={`flex h-11 w-11 items-center justify-center rounded-full shadow-none transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700 ${
+              muted ? "bg-red-600 text-white hover:bg-red-700 active:bg-red-800" : "bg-white/80 text-slate-700 hover:bg-white"
             }`}
           >
             {muted ? <MicOff size={19} /> : <Mic size={19} />}
@@ -207,7 +208,8 @@ export function VoicePopup({
             type="button"
             onClick={onToggleSpeaker}
             aria-label={loud ? "স্পিকার" : "ইয়ারপিস"}
-            className="flex h-11 w-11 items-center justify-center rounded-lg bg-white/80 text-slate-700 shadow-none transition-colors hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
+            aria-pressed={loud}
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-white/80 text-slate-700 shadow-none transition-colors hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
           >
             {loud ? <Volume2 size={19} /> : <Volume1 size={19} />}
           </button>
@@ -215,7 +217,7 @@ export function VoicePopup({
             type="button"
             onClick={onEnd}
             aria-label="কল শেষ করুন"
-            className="flex h-12 w-12 items-center justify-center rounded-lg bg-red-600 text-white shadow-none transition-colors hover:bg-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-800"
+            className="flex h-12 w-12 items-center justify-center rounded-full bg-red-600 text-white shadow-none transition-colors hover:bg-red-700 active:bg-red-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-800"
           >
             <PhoneOff size={21} />
           </button>

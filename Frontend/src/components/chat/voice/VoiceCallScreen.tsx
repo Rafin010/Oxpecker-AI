@@ -160,15 +160,19 @@ function ControlButton({
   label,
   on = false,
   danger = false,
+  muted = false,
 }: {
   onClick: () => void;
   icon: ReactNode;
   label: string;
   on?: boolean;
   danger?: boolean;
+  muted?: boolean;
 }) {
   const tone = danger
     ? "bg-red-600 hover:bg-red-700 text-white"
+    : muted
+      ? "bg-red-600 text-white hover:bg-red-700"
     : on
       ? "bg-slate-800 text-white"
       : "bg-white text-slate-700 border border-slate-200 hover:bg-slate-50";
@@ -1336,6 +1340,7 @@ export function VoiceCallScreen({
                 <ControlButton
                   onClick={toggleMute}
                   on={muted}
+                  muted={muted}
                   label={muted ? "আনমিউট" : "মিউট"}
                   icon={muted ? <MicOff size={24} /> : <Mic size={24} />}
                 />
@@ -1445,11 +1450,11 @@ export function VoiceCallScreen({
                 {inCall ? "কল চলছে" : "ভয়েস কল"}
               </p>
             </div>
-            <div className="text-right">
-              <p className="text-[22px] font-black text-slate-800 tabular-nums leading-none" aria-label="কত সময় ধরে কল চলছে">
+            <div className="min-w-[82px] rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-center">
+              <p className="text-[23px] font-bold tracking-tight text-slate-800 tabular-nums leading-none" aria-label="কত সময় ধরে কল চলছে">
                 {mm}:{ss}
               </p>
-              {nearEnd && <p className="mt-1 text-[11px] font-bold text-red-500">সময় প্রায় শেষ</p>}
+              {nearEnd && <p className="mt-1 text-[10px] font-semibold text-red-600">সময় প্রায় শেষ</p>}
             </div>
           </div>
 
@@ -1501,6 +1506,7 @@ export function VoiceCallScreen({
                 <ControlButton
                   onClick={toggleMute}
                   on={muted}
+                  muted={muted}
                   label={muted ? "আনমিউট" : "মিউট"}
                   icon={muted ? <MicOff size={24} /> : <Mic size={24} />}
                 />
