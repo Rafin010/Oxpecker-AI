@@ -1286,7 +1286,16 @@ export function VoiceCallScreen({
           </p>
         </div>
         <div
-          className="mx-auto hidden w-full max-w-2xl flex-1 flex-col px-4 sm:px-6 max-[768px]:!flex"
+          className={`mx-auto hidden w-full max-w-2xl flex-1 flex-col px-4 sm:px-6 ${
+            // MOBILE = VOICE ONLY: while a normal call is live, the phone shows
+            // nothing but the glassy waveform popup — no header, no transcript,
+            // no controls (the popup's icons already carry mute/speaker/end).
+            // The column returns when there is something to READ: call ended,
+            // an error, or an emergency red panel with the hotline.
+            inCall && !ended && phase !== "emergency" && phase !== "error"
+              ? "max-[768px]:hidden"
+              : "max-[768px]:!flex"
+          }`}
           style={{ paddingTop: "max(1.25rem, env(safe-area-inset-top))" }}
         >
           {/* PAGE HEADER — identity + header timer (one shared clock, shown

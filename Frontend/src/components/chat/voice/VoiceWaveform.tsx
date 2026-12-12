@@ -4,10 +4,14 @@
  * Live voice waveform — driven by ACTUAL audio level (mic input while
  * listening, the TTS output analyser while speaking), never a decorative loop.
  *
+ * The raw level is smoothed (fast attack, slower release) so the bars move
+ * like a natural voice envelope instead of flickering with every RMS spike.
  * The only thing that moves without sound is the idle "breathing": a slow
  * scale on the whole group, so the screen never looks frozen while the
  * assistant thinks. It is deliberately subtle and carries no information.
  */
+import { useRef } from "react";
+
 const BARS = [0.35, 0.55, 0.8, 1, 0.8, 0.55, 0.35];
 
 export function VoiceWaveform({
@@ -19,8 +23,14 @@ export function VoiceWaveform({
   active: boolean;
   color?: string;
 }) {
-  // Normalise: mic RMS is ~0..0.3 in speech, output analyser is scaled 0..1.
-  const amount = Math.max(0, Math.min(1, level * 2.4));
+  // Envelope smoothing: rise quickly with the voice, fall gently after it —
+  // the shape reads as natural speech rather than a jittering meter.
+  const smoothRef = useRef(0);
+  const raw = Math.max(0, Math.min(1, level * 2.4));
+  const prev = smoothRef.current;
+  const amount = raw > prev ? prev + (raw - prev) * 0.55 : prev + (raw - prev) * 0.25;
+  smoothRef.current = amount;
+
   return (
     <div className="flex h-10 items-center justify-center gap-1.5" aria-hidden="true">
       {BARS.map((base, i) => {
@@ -34,7 +44,7 @@ export function VoiceWaveform({
         return (
           <span
             key={i}
-            className={`w-1.5 rounded-full transition-[height,background-color] duration-75 ease-out ${
+            className={`w-1.5 rounded-full transition-[height,background-color] duration-100 ease-out ${
               active ? color : "bg-slate-300"
             }`}
             style={{ height: `${Math.round(h * 100)}%` }}
