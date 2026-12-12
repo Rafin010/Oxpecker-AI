@@ -832,7 +832,7 @@ export function VoiceCallScreen({
       notifyEnd(previous);
     }
     const id = ++callRef.current;
-    voiceThreadIdRef.current = createNewThread("ভয়েস কল");
+    voiceThreadIdRef.current = null;
     historyMessageSequenceRef.current = 0;
     lastTimelineLineRef.current = null;
     speechEndAtRef.current = null;
@@ -924,6 +924,10 @@ export function VoiceCallScreen({
 
     sessionIdRef.current = data.sessionId;
     soundKeyRef.current = String(data.sessionId);
+    // Only persist a history item for a call that actually established a
+    // server session; denied permission and failed connections stay out of the
+    // sidebar as empty threads.
+    voiceThreadIdRef.current = createNewThread("ভয়েস কল");
     // Anchor the timer ONCE, to the server's session clock. Counting from the
     // button press would overstate the call by the mic prompt and the network
     // round trip; counting from here matches what the server enforces.
