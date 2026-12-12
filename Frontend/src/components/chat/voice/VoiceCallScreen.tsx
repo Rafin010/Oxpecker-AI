@@ -546,7 +546,9 @@ export function VoiceCallScreen({
         }
         if (!res.ok) throw Object.assign(new Error("stt"), { status: res.status });
         text = String(data.text || "").trim();
-        lang = data.lang === "en" ? "en" : data.lang === "bn" ? "bn" : undefined;
+        // Recognisers can identify English speech, but voice output for this
+        // assistant stays Bengali. Preserve the transcript, pin only the reply.
+        lang = "bn";
         console.info(`[Oxpecker Voice] sttMs=${data.sttMs} bytes=${data.bytes}`);
       } catch (err) {
         if (isAbort(err) || !isLive(id)) return;
@@ -556,7 +558,7 @@ export function VoiceCallScreen({
       failuresRef.current = 0;
       if (text) {
         pushLine("user", text);
-        if (lang) langRef.current = lang;
+        langRef.current = "bn";
       }
       await flow.current.sendTurn(id, text, lang, speechEndAt);
     },
@@ -1183,9 +1185,6 @@ export function VoiceCallScreen({
   // While the assistant speaks, the wave must show ITS voice; otherwise the caller's.
   const waveformLevel = muted ? 0 : phase === "speaking" ? outLevel : micLevel;
   const waveActive = !muted && (phase === "listening" || phase === "speaking") && waveformLevel > 0.02;
-  const avatarDot =
-    phase === "listening" ? GREEN : phase === "thinking" ? "#fbbf24" : phase === "error" || phase === "emergency" ? "#ef4444" : "#0ea5e9";
-
   let body: ReactNode;
   // The call ended on its own (time up, server close). Without this panel the
   // screen simply froze: teardown had already run, so there was no mic, no
@@ -1293,13 +1292,8 @@ export function VoiceCallScreen({
           {/* PAGE HEADER — identity + header timer (one shared clock, shown
               here and in the popup). */}
           <div className="flex items-center gap-3 border-b border-slate-200/70 pb-3">
-            <div className="relative w-11 h-11 shrink-0 rounded-full bg-white ring-2 ring-sky-100 overflow-hidden">
+            <div className="relative w-11 h-11 shrink-0 rounded-full bg-white overflow-hidden">
               <Image src="/images/Oxpecker_icon.png" alt="Oxpecker AI" fill sizes="44px" className="object-contain p-1.5" />
-              <span
-                className="absolute bottom-0 right-0 w-3 h-3 rounded-full ring-2 ring-white"
-                style={{ backgroundColor: avatarDot }}
-                aria-hidden="true"
-              />
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-[16px] font-black text-slate-800 leading-tight">Oxpecker AI</p>
@@ -1307,8 +1301,8 @@ export function VoiceCallScreen({
                 {inCall ? "কল চলছে" : "ভয়েস কল"}
               </p>
             </div>
-            <div className="text-right">
-              <p className="text-[26px] font-black text-slate-800 tabular-nums leading-none" aria-label="কত সময় ধরে কল চলছে">
+            <div className="min-w-[82px] rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-center">
+              <p className="text-[23px] font-bold tracking-tight text-slate-800 tabular-nums leading-none" aria-label="কত সময় ধরে কল চলছে">
                 {mm}:{ss}
               </p>
               {nearEnd && <p className="mt-1 text-[11px] font-bold text-red-500">সময় প্রায় শেষ</p>}
@@ -1436,13 +1430,8 @@ export function VoiceCallScreen({
             className="flex items-center gap-3 px-5 pb-3 border-b border-slate-100 shrink-0"
             style={{ paddingTop: "max(1.5rem, env(safe-area-inset-top))" }}
           >
-            <div className="relative w-11 h-11 shrink-0 rounded-full bg-white ring-2 ring-sky-100 overflow-hidden">
+            <div className="relative w-11 h-11 shrink-0 rounded-full bg-white overflow-hidden">
               <Image src="/images/Oxpecker_icon.png" alt="Oxpecker AI" fill sizes="44px" className="object-contain p-1.5" />
-              <span
-                className="absolute bottom-0 right-0 w-3 h-3 rounded-full ring-2 ring-white"
-                style={{ backgroundColor: avatarDot }}
-                aria-hidden="true"
-              />
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-[15px] font-black text-slate-800 leading-tight">Oxpecker AI</p>
