@@ -125,7 +125,9 @@ export async function synthesizeWithProvider(provider: TtsProvider, text: string
       return { audio: result.audio, contentType: result.contentType, provider, voice: result.voice, model: result.model, ms: result.ms };
     }
     const voice = azureTtsVoiceFor(text).voice;
+    const synthesisStartedAt = performance.now();
     const audio = await synthesizeSpeech(text);
+    const ms = Math.round(performance.now() - synthesisStartedAt);
     const logCode = fallbackFrom
       ? `TTS_PROVIDER_FALLBACK_${fallbackFrom.toUpperCase()}_TO_AZURE`
       : unavailablePreference
@@ -134,7 +136,7 @@ export async function synthesizeWithProvider(provider: TtsProvider, text: string
     recordTtsCall({ at: Date.now(), provider, status: 200, fallbackFrom, voice, model: null, logCode });
     console.info(`[Oxpecker Voice] code=${logCode} provider=azure voice=${voice} status=200`);
     if (fallbackFrom) globalForTts.oxpeckerLastTtsFallbackEvent = { at: Date.now(), logCode, from: fallbackFrom, to: provider };
-    return { audio, contentType: "audio/mpeg", provider, voice, model: null, ms: 0 };
+    return { audio, contentType: "audio/mpeg", provider, voice, model: null, ms };
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err);
     console.error(`[Oxpecker Voice] code=TTS_PROVIDER_FAILED provider=${provider} voice=${provider === "gemini" ? geminiTtsVoice() : azureTtsVoiceFor(text).voice} reason=${reason}`);
