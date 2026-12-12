@@ -148,7 +148,7 @@ export function VoicePopup({
     <div
       role="region"
       aria-label="ভয়েস কল পপআপ"
-      className={`fixed z-[120] select-none rounded-[26px] border border-white/40 shadow-2xl backdrop-blur-xl max-[768px]:hidden ${
+      className={`pointer-events-auto fixed z-[120] select-none rounded-[26px] border border-white/40 shadow-2xl backdrop-blur-xl max-[768px]:hidden ${
         dragging ? "cursor-grabbing" : "cursor-grab"
       }`}
       style={{

@@ -218,9 +218,8 @@ export function VoiceCallScreen({
   open,
   onClose,
   onBookingComplete,
-  // "modal": the legacy in-page overlay (chat page). "page": the v3 full-page
-  // call experience rendered over the current page — header timer + transcript zone
-  // in the page, and the glassy draggable popup holding the live waveform.
+  // "modal": the compact call screen. "page": the responsive call surface:
+  // full-screen on mobile, with a voice-only popup over the live chat on desktop.
   variant = "modal",
 }: {
   open: boolean;
@@ -1268,15 +1267,23 @@ export function VoiceCallScreen({
 
   // ---- full-screen page variant -----------------------------------------------
   //
-  // Full-page call: identity + header timer at the top, transcript zone in the
-  // page, controls at the bottom — and the glassy VoicePopup holding the live
-  // waveform, its own copy of the SAME timer and the call icons. All text
-  // stays in the page; the popup never contains text.
+  // Mobile gets the full call screen. Desktop leaves the active chat visible;
+  // ChatHistory renders each spoken line beneath the voice-only popup.
   if (variant === "page") {
     return (
-      <div lang={langRef.current} className="fixed inset-0 z-[100] flex min-h-[100dvh] flex-col bg-white font-bengali">
+      <div
+        lang={langRef.current}
+        className="pointer-events-none fixed inset-0 z-[100] font-bengali max-[768px]:pointer-events-auto max-[768px]:flex max-[768px]:min-h-[100dvh] max-[768px]:flex-col max-[768px]:bg-white"
+      >
+        {/* Desktop call header: same timer source as the draggable popup. */}
+        <div className="pointer-events-none fixed left-1/2 top-3 z-[110] -translate-x-1/2 text-center max-[768px]:hidden" aria-live="polite">
+          <p className="text-[12px] font-semibold text-slate-500">{inCall ? statusText : "ভয়েস কল"}</p>
+          <p className="text-[22px] font-bold tabular-nums leading-tight text-slate-800" aria-label="কত সময় ধরে কল চলছে">
+            {mm}:{ss}
+          </p>
+        </div>
         <div
-          className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 sm:px-6"
+          className="mx-auto hidden w-full max-w-2xl flex-1 flex-col px-4 sm:px-6 max-[768px]:!flex"
           style={{ paddingTop: "max(1.25rem, env(safe-area-inset-top))" }}
         >
           {/* PAGE HEADER — identity + header timer (one shared clock, shown
@@ -1346,18 +1353,45 @@ export function VoiceCallScreen({
 
         {/* GLASSY POPUP — waveform + popup timer + icons only, draggable and
             resizable; the call and the shared clock are unaffected by moves. */}
-        <VoicePopup
-          level={waveformLevel}
-          waveActive={waveActive}
-          waveColor={phase === "speaking" ? "bg-sky-500" : "bg-[#25D366]"}
-          mmss={`${mm}:${ss}`}
-          warned={nearEnd}
-          muted={muted}
-          loud={loud}
-          onToggleMute={toggleMute}
-          onToggleSpeaker={toggleSpeaker}
-          onEnd={() => endCall("user")}
-        />
+        {!(ended && !inCall) && (
+          <VoicePopup
+            level={waveformLevel}
+            waveActive={waveActive}
+            waveColor={phase === "speaking" ? "bg-sky-500" : "bg-[#25D366]"}
+            mmss={`${mm}:${ss}`}
+            warned={nearEnd}
+            muted={muted}
+            loud={loud}
+            onToggleMute={toggleMute}
+            onToggleSpeaker={toggleSpeaker}
+            onEnd={() => endCall("user")}
+          />
+        )}
+
+        {ended && !inCall && (
+          <div className="pointer-events-auto fixed left-1/2 top-1/2 z-[125] w-[min(360px,90vw)] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-slate-200 bg-white p-5 max-[768px]:hidden">
+            <p className="text-base font-bold text-slate-800">কলটি শেষ হয়েছে · {mm}:{ss}</p>
+            <div className="mt-4 flex gap-2">
+              <button type="button" onClick={() => void start()} className="min-h-11 flex-1 rounded-lg bg-[#25D366] px-4 text-sm font-semibold text-white hover:bg-[#1fb855]">
+                আবার কল করুন
+              </button>
+              <button type="button" onClick={() => onCloseRef.current()} className="min-h-11 rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                বন্ধ করুন
+              </button>
+            </div>
+          </div>
+        )}
+
+        {phase === "error" && errorInfo && (
+          <div className="pointer-events-auto fixed bottom-5 left-5 z-[125] max-w-sm rounded-lg border border-amber-200 bg-white p-4 max-[768px]:hidden" role="alert">
+            <p className="text-sm font-semibold text-slate-800">{errorInfo.title}</p>
+            <p className="mt-1 text-sm text-slate-600">{errorInfo.detail}</p>
+            <div className="mt-3 flex gap-2">
+              {errorInfo.kind !== "unsupported" && <button type="button" onClick={() => void start()} className="min-h-11 rounded-lg bg-[#25D366] px-4 text-sm font-semibold text-white hover:bg-[#1fb855]">আবার চেষ্টা</button>}
+              <button type="button" onClick={() => endCall("user")} className="min-h-11 rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50">কল শেষ</button>
+            </div>
+          </div>
+        )}
 
         {needsTap && (
           <div className="fixed inset-0 z-[130] flex items-center justify-center bg-white/85 backdrop-blur-[2px]">
