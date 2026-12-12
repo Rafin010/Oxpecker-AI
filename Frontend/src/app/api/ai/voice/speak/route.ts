@@ -15,8 +15,8 @@ export const dynamic = "force-dynamic";
  * the few lines the client needs on its own (a retry when the embedded audio
  * is missing, browser-side status lines). Fixed lines are cached server-side.
  *
- * The provider order is resolved by `TTS_PROVIDER` (default "gemini"):
- * Gemini first, then Azure if configured. Browser speech synthesis is never
+ * The provider order is resolved by `TTS_PROVIDER` (default "azure"):
+ * Azure first, then Gemini if configured. Browser speech synthesis is never
  * used as a fallback.
  *
  * If NO provider is configured the route answers 503 with
