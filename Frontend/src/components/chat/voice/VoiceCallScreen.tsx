@@ -219,7 +219,7 @@ export function VoiceCallScreen({
   onClose,
   onBookingComplete,
   // "modal": the legacy in-page overlay (chat page). "page": the v3 full-page
-  // call experience rendered by /voice-call — header timer + transcript zone
+  // call experience rendered over the current page — header timer + transcript zone
   // in the page, and the glassy draggable popup holding the live waveform.
   variant = "modal",
 }: {
@@ -1266,7 +1266,7 @@ export function VoiceCallScreen({
     );
   }
 
-  // ---- v3 page variant (the /voice-call route) --------------------------------
+  // ---- full-screen page variant -----------------------------------------------
   //
   // Full-page call: identity + header timer at the top, transcript zone in the
   // page, controls at the bottom — and the glassy VoicePopup holding the live

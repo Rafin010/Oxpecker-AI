@@ -53,16 +53,6 @@ export default function AppLayout({
     return () => window.removeEventListener(OPEN_VOICE_CALL_EVENT, openVoiceCall);
   }, []);
 
-  const onAppClickCapture = (event: React.MouseEvent) => {
-    const target = event.target;
-    if (!(target instanceof Element)) return;
-    const link = target.closest<HTMLAnchorElement>('a[href="/voice-call"]');
-    if (!link || !showVoiceCall) return;
-    event.preventDefault();
-    setVoiceSlip(null);
-    setVoiceCallOpen(true);
-  };
-
   const isPublicDiscoveryRoute = 
     pathname === "/doctors" || pathname.startsWith("/doctors/") || 
     pathname === "/medicines" || pathname.startsWith("/medicines/") || 
@@ -86,14 +76,12 @@ export default function AppLayout({
     pathname === "/hospital" || pathname.startsWith("/hospital/") ||
     pathname === "/admin" || pathname.startsWith("/admin/") ||
     pathname === "/assistant" || pathname.startsWith("/assistant/") ||
-    pathname === "/tv-monitor" || pathname.startsWith("/tv-monitor/") ||
-    // The v3 voice call page is a full-screen experience — no sidebar/navbar.
-    pathname === "/voice-call";
+    pathname === "/tv-monitor" || pathname.startsWith("/tv-monitor/");
 
   return (
     <AuthGuard>
       <ChatHistoryProvider>
-        <div className="flex h-screen overflow-hidden bg-[#F8FAFC]" onClickCapture={onAppClickCapture}>
+        <div className="flex h-screen overflow-hidden bg-[#F8FAFC]">
           
           {/* 1. Left Sidebar (Hidden < 2xl, visible >= 2xl) */}
           {!isSpecialRoute && (

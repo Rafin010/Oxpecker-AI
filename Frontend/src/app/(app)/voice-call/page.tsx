@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-/** Legacy URL: calls now open as an overlay from /chat without navigation. */
+/** Legacy URL: voice calls now open from /chat without navigating. */
 export default function LegacyVoiceCallRoute() {
   redirect("/chat");
 }
