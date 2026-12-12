@@ -55,6 +55,7 @@ export async function POST(req: NextRequest) {
         "Cache-Control": "no-store",
         "X-Tts-Provider": result.provider,
         "X-Tts-Voice": result.voice,
+        "X-Tts-Ms": String(result.ms),
         ...(result.model ? { "X-Tts-Model": result.model } : {}),
       },
     });

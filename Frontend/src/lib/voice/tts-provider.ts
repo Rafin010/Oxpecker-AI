@@ -66,6 +66,7 @@ export function isAnyTtsConfigured(): boolean {
  */
 export interface LastTtsCall {
   at: number;
+  ms: number | null;
   provider: TtsProvider | null;
   status: number;
   fallbackFrom: TtsProvider | null;
@@ -101,7 +102,7 @@ export function lastTtsFallbackEvent(): LastTtsFallbackEvent | null {
 export function recordTtsFailure(logCode: string, status: number): void {
   const now = Date.now();
   const from = preferredTtsProvider();
-  recordTtsCall({ at: now, provider: null, status, fallbackFrom: from, voice: null, model: null, logCode });
+  recordTtsCall({ at: now, ms: null, provider: null, status, fallbackFrom: from, voice: null, model: null, logCode });
   globalForTts.oxpeckerLastTtsFallbackEvent = { at: now, logCode, from, to: null };
 }
 
@@ -119,8 +120,8 @@ export async function synthesizeWithProvider(provider: TtsProvider, text: string
         : unavailablePreference
           ? `TTS_PROVIDER_UNAVAILABLE_${unavailablePreference.toUpperCase()}_USING_GEMINI`
           : "TTS_PROVIDER_SUCCESS";
-      recordTtsCall({ at: Date.now(), provider, status: 200, fallbackFrom, voice: result.voice, model: result.model, logCode });
-      console.info(`[Oxpecker Voice] code=${logCode} provider=gemini voice=${result.voice} model=${result.model} status=200`);
+      recordTtsCall({ at: Date.now(), ms: result.ms, provider, status: 200, fallbackFrom, voice: result.voice, model: result.model, logCode });
+      console.info(`[Oxpecker Voice] code=${logCode} provider=gemini voice=${result.voice} model=${result.model} ms=${result.ms} status=200`);
       if (fallbackFrom) globalForTts.oxpeckerLastTtsFallbackEvent = { at: Date.now(), logCode, from: fallbackFrom, to: provider };
       return { audio: result.audio, contentType: result.contentType, provider, voice: result.voice, model: result.model, ms: result.ms };
     }
@@ -133,8 +134,8 @@ export async function synthesizeWithProvider(provider: TtsProvider, text: string
       : unavailablePreference
         ? `TTS_PROVIDER_UNAVAILABLE_${unavailablePreference.toUpperCase()}_USING_AZURE`
         : "TTS_PROVIDER_SUCCESS";
-    recordTtsCall({ at: Date.now(), provider, status: 200, fallbackFrom, voice, model: null, logCode });
-    console.info(`[Oxpecker Voice] code=${logCode} provider=azure voice=${voice} status=200`);
+    recordTtsCall({ at: Date.now(), ms, provider, status: 200, fallbackFrom, voice, model: null, logCode });
+    console.info(`[Oxpecker Voice] code=${logCode} provider=azure voice=${voice} ms=${ms} status=200`);
     if (fallbackFrom) globalForTts.oxpeckerLastTtsFallbackEvent = { at: Date.now(), logCode, from: fallbackFrom, to: provider };
     return { audio, contentType: "audio/mpeg", provider, voice, model: null, ms };
   } catch (err) {

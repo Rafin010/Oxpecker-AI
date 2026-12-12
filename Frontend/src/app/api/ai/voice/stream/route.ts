@@ -63,6 +63,7 @@ export async function GET(req: NextRequest) {
   if (geminiFirst) {
     try {
       const result = await synthesizeWithProvider("gemini", session.speechText);
+      console.info(`[Oxpecker Voice] stream provider=gemini voice=${result.voice} ms=${result.ms} chars=${session.speechText.length}`);
       recordTtsChars(session.usage, "gemini", session.speechText.length);
       session.usage.dataBytes += result.audio.length;
       return new Response(new Uint8Array(result.audio), {
@@ -74,6 +75,8 @@ export async function GET(req: NextRequest) {
           "Content-Encoding": "identity",
           "X-Tts-Provider": "gemini",
           "X-Tts-Voice": result.voice,
+          "X-Tts-Ms": String(result.ms),
+          "Server-Timing": `tts;dur=${result.ms}`,
           ...(result.model ? { "X-Tts-Model": result.model } : {}),
         },
       });
@@ -103,10 +106,13 @@ export async function GET(req: NextRequest) {
   // there to the honest on-screen message) instead of hearing silence.
   let firstChunk: Buffer;
   let firstVoice = "";
+  let firstTtsMs = 0;
   try {
     const first = await synthesizeWithProvider("azure", sentences[0]);
     firstChunk = first.audio;
     firstVoice = first.voice;
+    firstTtsMs = first.ms;
+    console.info(`[Oxpecker Voice] stream provider=azure voice=${first.voice} firstChunkMs=${first.ms} chars=${sentences[0].length} chunks=${sentences.length}`);
   } catch (err) {
     console.warn(
       `[Oxpecker Voice] stream: first sentence failed session=${session.id}: ${
@@ -128,8 +134,10 @@ export async function GET(req: NextRequest) {
             "X-Accel-Buffering": "no",
             "Content-Encoding": "identity",
             "X-Tts-Provider": "gemini",
-          "X-Tts-Voice": result.voice,
-          ...(result.model ? { "X-Tts-Model": result.model } : {}),
+            "X-Tts-Voice": result.voice,
+            "X-Tts-Ms": String(result.ms),
+            "Server-Timing": `tts;dur=${result.ms}`,
+            ...(result.model ? { "X-Tts-Model": result.model } : {}),
           },
         });
       } catch (geminiErr) {
@@ -181,7 +189,9 @@ export async function GET(req: NextRequest) {
       "X-Accel-Buffering": "no",
       "Content-Encoding": "identity",
       "X-Tts-Provider": "azure",
-          "X-Tts-Voice": firstVoice,
+      "X-Tts-Voice": firstVoice,
+      "X-Tts-Ms": String(firstTtsMs),
+      "Server-Timing": `tts;dur=${firstTtsMs}`,
     },
   });
 }

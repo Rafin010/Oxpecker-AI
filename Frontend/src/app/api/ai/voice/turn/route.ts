@@ -13,9 +13,9 @@ export const dynamic = "force-dynamic";
  * the caller's utterance (from /api/ai/voice/transcribe, or the browser Web
  * Speech fallback). conversation.ts decides the reply.
  *
- * The reply's audio is returned in the SAME response (base64 MP3) — one round
- * trip for "brain + voice" instead of two. `timings` carries the measured
- * latency of each stage; nothing here claims a speed it did not measure.
+ * The reply text and a stream URL are returned together. The turn can finish
+ * as soon as the reply exists; /stream reports the measured first-chunk TTS
+ * duration because synthesis is performed after this response starts.
  *
  * Per-session usage is logged to AuditLog when the session ends, WITHOUT
  * blocking the response (the caller used to wait on a DB write before hearing
@@ -72,7 +72,6 @@ export async function POST(req: NextRequest) {
         url: `/api/ai/voice/stream?sid=${encodeURIComponent(session.id)}&seq=${session.speechSeq}`,
       }
     : null;
-  const ttsMs = 0; // synthesis now happens in /api/ai/voice/stream
   console.info(
     `[Oxpecker Voice] turn session=${session.id} stage=${result.stage} source=${result.source} brainMs=${brainMs} llmMs=${result.brainMs} turns=${session.turns}`
   );
@@ -83,7 +82,7 @@ export async function POST(req: NextRequest) {
   }
 
   return NextResponse.json(
-    { ...result, audio: null, speech, timings: { brainMs, llmMs: result.brainMs, ttsMs, totalMs: Date.now() - t0 } },
+    { ...result, audio: null, speech, timings: { brainMs, llmMs: result.brainMs, ttsMs: null, totalMs: Date.now() - t0 } },
     {
       headers: {
         "X-Brain-Ms": String(brainMs),

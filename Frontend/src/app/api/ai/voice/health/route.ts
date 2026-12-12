@@ -98,6 +98,7 @@ export async function GET() {
         lastCallVoice: last?.voice ?? null,
         lastCallModel: last?.model ?? null,
         lastCallStatus: last?.status ?? null,
+        lastCallMs: last?.ms ?? null,
         lastFallback: last?.fallbackFrom ?? null,
         lastCallLogCode: last?.logCode ?? null,
         lastFallbackEvent: lastTtsFallbackEvent(),
