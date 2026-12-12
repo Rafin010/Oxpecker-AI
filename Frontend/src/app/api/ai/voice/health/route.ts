@@ -4,6 +4,7 @@ import { isAzureSpeechConfigured } from "@/lib/voice/azure-speech";
 import { geminiTtsModel, geminiTtsVoice, isGeminiTtsConfigured } from "@/lib/voice/gemini-speech";
 import { lastTtsCall, lastTtsFallbackEvent, preferredTtsProvider, ttsProviderOrder } from "@/lib/voice/tts-provider";
 import { isVoiceAssistantEnabled } from "@/lib/voice/flags";
+import { brainProviderChain, lastBrainCall } from "@/lib/voice/brain";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -67,6 +68,7 @@ export async function GET() {
   }
 
   const last = lastTtsCall();
+  const lastBrain = lastBrainCall();
   return NextResponse.json(
     {
       build: buildInfo(),
@@ -107,6 +109,14 @@ export async function GET() {
       stt: {
         provider: "azure-speech-bn-BD",
         keySet: isAzureSpeechConfigured(),
+      },
+      brain: {
+        providerPreference: process.env.VOICE_LLM_PROVIDER || "gemini",
+        providers: brainProviderChain(),
+        lastCallProvider: lastBrain?.provider ?? null,
+        lastCallMs: lastBrain?.ms ?? null,
+        lastCallStatus: lastBrain?.status ?? null,
+        lastCallLogCode: lastBrain?.logCode ?? null,
       },
       session: { routeReachable: true },
     },

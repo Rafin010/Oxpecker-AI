@@ -37,6 +37,19 @@ export interface BrainResult<T> {
   usage: BrainUsage;
 }
 
+export interface LastBrainCall {
+  at: number;
+  ms: number;
+  provider: string | null;
+  status: "success" | "unavailable";
+  logCode: string;
+}
+
+const globalForBrain = globalThis as typeof globalThis & { oxpeckerLastBrainCall?: LastBrainCall };
+export function lastBrainCall(): LastBrainCall | null {
+  return globalForBrain.oxpeckerLastBrainCall ?? null;
+}
+
 /** Extract the first balanced JSON object from a model reply (tolerates fences). */
 export function parseJsonObject(text: string): any | null {
   if (!text) return null;
@@ -140,7 +153,23 @@ function hasGroq(): boolean {
 
 function hasGemini(): boolean {
   const k = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || "";
-  return k.startsWith("AIzaSy") && k.length > 20 && !k.includes("placeholder");
+  // Google can issue API keys with prefixes other than the older AIzaSy form.
+  // Validate presence/placeholder only; the live provider response is the
+  // authority on whether a configured key works.
+  return k.trim().length > 20 && !/placeholder/i.test(k);
+}
+
+type BrainProvider = "azure" | "groq" | "gemini";
+
+function configuredBrainProviders(): BrainProvider[] {
+  const available = new Set<BrainProvider>();
+  if (process.env.AZURE_OPENAI_API_KEY && process.env.AZURE_OPENAI_ENDPOINT) available.add("azure");
+  if (hasGroq()) available.add("groq");
+  if (hasGemini()) available.add("gemini");
+  const requested = (process.env.VOICE_LLM_PROVIDER || "gemini").trim().toLowerCase();
+  const primary: BrainProvider = requested === "azure" || requested === "groq" || requested === "gemini" ? requested : "gemini";
+  return [primary, ...(["gemini", "azure", "groq"] as BrainProvider[]).filter((name) => name !== primary)]
+    .filter((name) => available.has(name));
 }
 
 async function openAiCompatibleChat(
@@ -172,11 +201,7 @@ async function openAiCompatibleChat(
 
 /** Names of the providers that would be tried — for diagnostics only. */
 export function brainProviderChain(): string[] {
-  const chain: string[] = [];
-  if (process.env.AZURE_OPENAI_API_KEY && process.env.AZURE_OPENAI_ENDPOINT) chain.push("azure");
-  if (hasGroq()) chain.push("groq");
-  if (hasGemini()) chain.push("gemini");
-  return chain;
+  return configuredBrainProviders();
 }
 
 /**
@@ -193,47 +218,40 @@ export async function askBrainJson<T>(
   const timeoutMs = opts.timeoutMs ?? VOICE_LIMITS.llmTimeoutMs;
   const t0 = Date.now();
 
-  const attempts: Array<{ name: string; run: () => Promise<{ content: string; usage: BrainUsage }> }> = [];
-  if (process.env.AZURE_OPENAI_API_KEY && process.env.AZURE_OPENAI_ENDPOINT) {
-    attempts.push({ name: "azure", run: () => azureChat(messages, maxTokens, timeoutMs) });
-  }
-  if (hasGroq()) {
-    attempts.push({
-      name: "groq",
-      run: () =>
-        openAiCompatibleChat(
-          "https://api.groq.com/openai/v1/chat/completions",
-          { Authorization: `Bearer ${process.env.GROQ_API_KEY}` },
-          process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
-          0.3,
-          messages,
-          maxTokens,
-          timeoutMs
-        ),
-    });
-  }
-  if (hasGemini()) {
-    attempts.push({
-      name: "gemini",
-      run: () =>
-        openAiCompatibleChat(
-          "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-          { Authorization: `Bearer ${process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY}` },
-          process.env.GEMINI_MODEL || "gemini-2.0-flash",
-          0.25,
-          messages,
-          maxTokens,
-          timeoutMs
-        ),
-    });
-  }
+  const runners: Record<BrainProvider, () => Promise<{ content: string; usage: BrainUsage }>> = {
+    azure: () => azureChat(messages, maxTokens, timeoutMs),
+    groq: () =>
+      openAiCompatibleChat(
+        "https://api.groq.com/openai/v1/chat/completions",
+        { Authorization: `Bearer ${process.env.GROQ_API_KEY}` },
+        process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
+        0.3,
+        messages,
+        maxTokens,
+        timeoutMs
+      ),
+    gemini: () =>
+      openAiCompatibleChat(
+        "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+        { Authorization: `Bearer ${process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY}` },
+        process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
+        0.25,
+        messages,
+        maxTokens,
+        timeoutMs
+      ),
+  };
+  const attempts = configuredBrainProviders().map((name) => ({ name, run: runners[name] }));
 
   for (const a of attempts) {
     try {
       const { content, usage } = await a.run();
       const json = parseJsonObject(content);
       if (json && typeof json === "object") {
-        return { json: json as T, raw: content, provider: a.name, ms: Date.now() - t0, usage };
+        const ms = Date.now() - t0;
+        globalForBrain.oxpeckerLastBrainCall = { at: Date.now(), ms, provider: a.name, status: "success", logCode: "VOICE_BRAIN_SUCCESS" };
+        console.info(`[Oxpecker Voice] code=VOICE_BRAIN_SUCCESS provider=${a.name} ms=${ms}`);
+        return { json: json as T, raw: content, provider: a.name, ms, usage };
       }
       console.warn(`[Oxpecker Voice] brain provider ${a.name} returned non-JSON`);
     } catch (err) {
@@ -242,5 +260,8 @@ export async function askBrainJson<T>(
       );
     }
   }
+  const ms = Date.now() - t0;
+  globalForBrain.oxpeckerLastBrainCall = { at: Date.now(), ms, provider: null, status: "unavailable", logCode: "VOICE_BRAIN_UNAVAILABLE" };
+  console.error(`[Oxpecker Voice] code=VOICE_BRAIN_UNAVAILABLE ms=${ms} providers=${attempts.map((attempt) => attempt.name).join(",") || "none"}`);
   return null;
 }
