@@ -110,6 +110,12 @@ export async function GET() {
         provider: "azure-speech-bn-BD",
         keySet: isAzureSpeechConfigured(),
       },
+      liveAudio: {
+        provider: "gemini-live",
+        model: "gemini-3.1-flash-live-preview",
+        voice: "Aoede",
+        keySet: Boolean(process.env.GEMINI_API_KEY),
+      },
       brain: {
         providerPreference: process.env.VOICE_LLM_PROVIDER || "gemini",
         providers: brainProviderChain(),

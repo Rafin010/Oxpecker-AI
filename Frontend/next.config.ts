@@ -1,7 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  output: 'standalone',
   // Inlined at build time so /api/ai/voice/health can report which commit is
   // actually running. Without this the endpoint always answered "unknown",
   // which made "did the deploy land?" unanswerable.

@@ -41,6 +41,51 @@ export async function POST(req: NextRequest) {
   if (auth.error) return auth.error;
   const { user } = auth;
 
+  const body = await req.json().catch(() => ({}));
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+
+  // Native Live Audio owns the entire audio path for this call. Do not create
+  // a greeting with the legacy batch TTS providers before opening the socket.
+  if (body?.liveEngine === true) {
+    if (!process.env.GEMINI_API_KEY) {
+      console.error("[Oxpecker Voice] code=GEMINI_LIVE_KEY_NOT_CONFIGURED");
+      return NextResponse.json(
+        { enabled: true, configured: false, error: "লাইভ ভয়েস এখন চালু নেই। GEMINI_API_KEY সেট করে আবার চেষ্টা করুন।", code: "GEMINI_LIVE_KEY_NOT_CONFIGURED" },
+        { status: 503 }
+      );
+    }
+    const ip = getClientIp(req);
+    const capMessage = checkDailyCaps(user.id || ip, ip);
+    if (capMessage) return NextResponse.json({ enabled: true, configured: true, error: capMessage }, { status: 429 });
+
+    const patientName = typeof body?.patientName === "string" ? body.patientName : user.name || "Patient";
+    const session = createVoiceSession({
+      userId: user.id,
+      ip,
+      organizationId: user.organizationId || "org-default",
+      patientName,
+      phone: typeof body?.phone === "string" ? body.phone : null,
+      consentToStoreTranscript: body?.consentToStoreTranscript === true,
+      userLat: num(body?.lat),
+      userLng: num(body?.lng),
+      trackMemory: false,
+    });
+    session.lang = "bn";
+    console.info(`[Oxpecker Voice] session session=${session.id} engine=gemini-live model=gemini-3.1-flash-live-preview voice=Aoede`);
+    return NextResponse.json(
+      {
+        enabled: true,
+        configured: true,
+        sessionId: session.id,
+        startedAt: session.startedAt,
+        greeting: "",
+        greetingKind: "live",
+        limits: { maxSessionSeconds: VOICE_LIMITS.maxSessionSeconds, warnAtSeconds: VOICE_LIMITS.warnAtSeconds },
+      },
+      { headers: { "Cache-Control": "no-store" } }
+    );
+  }
+
   if (!isAnyTtsConfigured()) {
     return NextResponse.json(
       {
@@ -64,9 +109,6 @@ export async function POST(req: NextRequest) {
   if (capMessage) {
     return NextResponse.json({ enabled: true, configured: true, error: capMessage }, { status: 429 });
   }
-
-  const body = await req.json().catch(() => ({}));
-  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
   // Read the caller's history BEFORE creating the session (creation updates it).
   const now = Date.now();

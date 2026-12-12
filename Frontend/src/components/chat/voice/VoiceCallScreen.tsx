@@ -1,25 +1,9 @@
 "use client";
 /**
- * Voice call screen — a hands-free, fully automatic conversation.
- *
- * Opening the assistant does everything: asks for the microphone (once, in
- * context), starts the call, speaks a CONTEXT-AWARE greeting (never a fixed
- * line) and begins listening. The caller never presses start, speak or mic.
- * Voice activity detection ends each turn; the caller may talk straight over
- * the assistant (barge-in) and the first word is never lost, because the mic
- * is already recording while the assistant speaks.
- *
- * The ONLY control inside the call is CANCEL. Everything the assistant "says"
- * is actually SPOKEN — including "I could not hear you" and connection
- * problems. Captions are a convenience, never a substitute.
- *
- * Honest states (the UI never pretends the mic or the audio is working):
- *   - microphone permission denied / no microphone / unsupported browser
- *   - browser blocked autoplay (no gesture yet) → one tap enables sound
- *   - no audio path at all → visible text fallback
- *
- * Pipeline: mic → 16 kHz WAV (see useVoiceRecorder) → /api/ai/voice/transcribe
- * → /api/ai/voice/turn (reply + audio in ONE response) → speakers.
+ * Same-page phone call backed by Gemini Live Native Audio.
+ * The mic streams 16 kHz PCM over one authenticated WebSocket; native 24 kHz
+ * PCM output is scheduled gaplessly. No browser speech synthesis or batch TTS
+ * is used by the live call.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -30,15 +14,11 @@ import { FaPhoneIcon } from "@/components/icons/FaPhoneIcon";
 import { useAuth } from "@/context/AuthContext";
 import { useChatHistory } from "@/context/ChatHistoryContext";
 import { useVoiceRecorder } from "./useVoiceRecorder";
+import { useGeminiLive } from "./useGeminiLive";
 import { useVoiceAudio, b64ToBlob, type PlayOutcome } from "./useVoiceAudio";
 import { useSpeechToText } from "../VoiceInput";
 import { VoiceWaveform } from "./VoiceWaveform";
 import { VoicePopup } from "./VoicePopup";
-import {
-  playCallJoinSound,
-  playCallLeaveSound,
-  preloadCallSounds,
-} from "@/lib/audio/call-sounds";
 import {
   VOICE_CLOSING,
   VOICE_LINES,
@@ -76,51 +56,11 @@ interface ErrorInfo {
 /** Where a spoken line's audio comes from: a stream URL, inline base64, or neither. */
 type SpokenMedia = { audio?: string | null; url?: string | null; audioType?: string | null } | null;
 
-/** Client-side memory of previous voice calls (survives server restarts). */
-const SEEN_AT_KEY = "oxpecker_voice_seen_at";
-
-function readSeenAt(): { seenBefore: boolean; lastAt: number | null } {
-  try {
-    const raw = window.localStorage.getItem(SEEN_AT_KEY);
-    const n = raw ? Number(raw) : NaN;
-    return Number.isFinite(n) && n > 0 ? { seenBefore: true, lastAt: n } : { seenBefore: false, lastAt: null };
-  } catch {
-    return { seenBefore: false, lastAt: null };
-  }
-}
-
-function rememberOpened(): void {
-  try {
-    window.localStorage.setItem(SEEN_AT_KEY, String(Date.now()));
-  } catch {}
-}
-
 /**
  * A short beat between the join cue and the first spoken word, so the cue's
  * attack is not masked by the greeting. Long enough to read as intentional,
  * short enough that it is not felt as connection latency.
  */
-const JOIN_CUE_LEAD_IN_MS = 180;
-
-/** Geolocation — never allowed to delay the greeting. */
-function getPosition(): Promise<{ lat: number; lng: number } | null> {
-  return new Promise((resolve) => {
-    if (!navigator.geolocation) return resolve(null);
-    const t = setTimeout(() => resolve(null), 5000);
-    navigator.geolocation.getCurrentPosition(
-      (p) => {
-        clearTimeout(t);
-        resolve({ lat: p.coords.latitude, lng: p.coords.longitude });
-      },
-      () => {
-        clearTimeout(t);
-        resolve(null);
-      },
-      { timeout: 5000, maximumAge: 600_000 }
-    );
-  });
-}
-
 const MIC_ERROR: Record<"denied" | "unavailable" | "unsupported", ErrorInfo> = {
   denied: {
     kind: "mic-denied",
@@ -277,7 +217,6 @@ export function VoiceCallScreen({
   const lastTimelineLineRef = useRef<{ role: "user" | "assistant"; text: string } | null>(null);
   const speechEndAtRef = useRef<number | null>(null);
   /** Session that owns the join/leave cues — the cue key, so each call is once. */
-  const soundKeyRef = useRef<string | null>(null);
   const langRef = useRef<"bn" | "en">("bn");
   const limitsRef = useRef({ maxSessionSeconds: 180, warnAtSeconds: 150 });
   /** The 150-second warning is spoken exactly ONCE per call. */
@@ -334,27 +273,36 @@ export function VoiceCallScreen({
     }
   }, []);
 
-  /** Keep system errors visible and try the configured server TTS once. */
+  const live = useGeminiLive((event) => {
+    if (event.type === "audio") setP("speaking");
+    else if (event.type === "interrupted") {
+      live.stopPlayback();
+      setP("listening");
+    } else if (event.type === "turnComplete") setP("listening");
+    else if (event.type === "transcription") pushLine(event.role, event.text);
+    else if (event.type === "error") {
+      console.error(`[Oxpecker Voice] code=${event.code}`);
+      pushLine("assistant", "লাইভ ভয়েস সংযোগে সমস্যা হয়েছে। কল শেষ করে আবার চেষ্টা করুন।");
+      setErrorInfo({
+        kind: "service",
+        title: "লাইভ ভয়েস সংযোগে সমস্যা হয়েছে",
+        detail: "কল শেষ করে আবার চেষ্টা করুন।",
+      });
+      setP("error");
+    } else if (event.type === "closed" && activeRef.current) {
+      const message = "লাইভ সংযোগ বিচ্ছিন্ন হয়েছে। কল শেষ করে আবার চেষ্টা করুন।";
+      pushLine("assistant", message);
+      setErrorInfo({ kind: "network", title: message, detail: "আবার কল করে চেষ্টা করুন।" });
+      setP("error");
+    }
+  }, setMicLevel);
+
+  /** Keep system errors visible; never switch to a second speech engine. */
   const speakErrorLine = useCallback(
     (text: string): void => {
       pushLine("assistant", text);
-      void fetch("/api/ai/voice/speak", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sessionId: sessionIdRef.current, text }),
-      }).then(async (res) => {
-        if (!res.ok) {
-          const data = await res.json().catch(() => ({}));
-          console.error(`[Oxpecker Voice] code=SYSTEM_NOTICE_TTS_FAILED status=${res.status} providerCode=${data.code || "unknown"}`);
-          return;
-        }
-        const outcome = await audio.play(await res.blob());
-        if (outcome !== "ended") console.warn(`[Oxpecker Voice] code=SYSTEM_NOTICE_AUDIO_${outcome.toUpperCase()}`);
-      }).catch((error) => {
-        console.error(`[Oxpecker Voice] code=SYSTEM_NOTICE_TTS_NETWORK_FAILED reason=${error instanceof Error ? error.message : String(error)}`);
-      });
     },
-    [audio, pushLine]
+    [pushLine]
   );
 
   // Latest flow functions, reachable from stable callbacks (no stale closures).
@@ -793,6 +741,7 @@ export function VoiceCallScreen({
     }
     abortRef.current?.abort();
     audio.stopAll();
+    void live.disconnect();
     recorder.close(); // releases the mic — it is never left open
     webSpeechRef.current.stopListening();
     setNeedsTap(false);
@@ -803,13 +752,12 @@ export function VoiceCallScreen({
     void wakeLockRef.current?.release().catch(() => {});
     wakeLockRef.current = null;
     if (sid) notifyEnd(sid);
-  }, [audio, recorder, notifyEnd]);
+  }, [audio, live, recorder, notifyEnd]);
 
   const endCall = useCallback((from: "user" | "auto" = "auto"): void => {
     const wasActive = activeRef.current;
     // Captured before teardown clears the session: the cue is keyed to it, so
     // cancel + timeout + server-end can all fire and only one is heard.
-    const sessionKey = soundKeyRef.current;
     // Same anchor as the header: one clock, so the two can never disagree.
     const seconds = Math.max(0, Math.floor((Date.now() - startedAtRef.current) / 1000));
     // Freeze the header on the same second the panel reports, and stop claiming
@@ -817,7 +765,6 @@ export function VoiceCallScreen({
     setElapsed(seconds);
     setP("done");
     teardown();
-    if (wasActive && sessionKey) playCallLeaveSound(sessionKey);
     // The caller's own END means "get me out" — close at once. An automatic end
     // (time up, server close) leaves a short summary so the call is not a mystery.
     if (wasActive && from === "auto") {
@@ -846,7 +793,6 @@ export function VoiceCallScreen({
     abortRef.current = new AbortController();
     // No session owns a cue until one is actually established: a failed
     // connection must never produce a join or a leave sound.
-    soundKeyRef.current = null;
     // Fresh state for EVERY call (the old screen only ever started once).
     stillHereGivenRef.current = false;
     warnedRef.current = false;
@@ -855,6 +801,7 @@ export function VoiceCallScreen({
     geoRef.current = null;
     setWebSpeechMode(false);
     setAssistantLine("");
+    lastSpokenRef.current = null;
     setTimeline([]);
     setMutedState(false);
     mutedRef.current = false;
@@ -883,13 +830,7 @@ export function VoiceCallScreen({
       return;
     }
 
-    // Location resolves in the background: it must never delay the greeting.
-    void getPosition().then((pos) => {
-      if (pos && isLive(id)) geoRef.current = pos;
-    });
-
-    // 2) Start the call; the greeting and its audio come back in ONE response.
-    const seen = readSeenAt();
+    // 2) Create a server session for the native audio WebSocket.
     let data: Record<string, any> = {};
     let failedStatus: number | null = null;
     try {
@@ -897,11 +838,10 @@ export function VoiceCallScreen({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          liveEngine: true,
           patientName: userName,
           phone: userPhone,
           consentToStoreTranscript: false,
-          voiceSeenBefore: seen.seenBefore,
-          lastVoiceOpenedAt: seen.lastAt,
         }),
         signal: abortRef.current.signal,
       });
@@ -928,11 +868,6 @@ export function VoiceCallScreen({
     }
 
     sessionIdRef.current = data.sessionId;
-    soundKeyRef.current = String(data.sessionId);
-    // Only persist a history item for a call that actually established a
-    // server session; denied permission and failed connections stay out of the
-    // sidebar as empty threads.
-    voiceThreadIdRef.current = createNewThread("ভয়েস কল");
     // Anchor the timer ONCE, to the server's session clock. Counting from the
     // button press would overstate the call by the mic prompt and the network
     // round trip; counting from here matches what the server enforces.
@@ -940,7 +875,6 @@ export function VoiceCallScreen({
     setElapsed(Math.max(0, Math.floor((Date.now() - startedAtRef.current) / 1000)));
     if (data.limits) limitsRef.current = data.limits;
     setInCall(true);
-    rememberOpened();
     // Keep the screen awake for the call where the platform allows it.
     void (async () => {
       try {
@@ -953,20 +887,27 @@ export function VoiceCallScreen({
         /* not supported / denied — the call still works */
       }
     })();
-    console.info(`[Oxpecker Voice] session greeting=${data.greetingKind} "${String(data.greeting).slice(0, 40)}…"`);
-
-    // The call is genuinely live (mic open, session created, greeting in hand):
-    // this is the one moment a join cue is allowed. Keyed to the session, so a
-    // re-render, a Strict Mode double-effect or a retry cannot chime twice.
-    playCallJoinSound(soundKeyRef.current);
-    await new Promise((resolve) => window.setTimeout(resolve, JOIN_CUE_LEAD_IN_MS));
+    // Native live audio starts directly; do not invoke the legacy greeting/TTS
+    // path or play an extra join sound.
     if (!isLive(id)) return;
-
-    // 3) The assistant speaks first; the caller may talk straight over it.
-    await say(id, String(data.greeting), { audio: data.audio ?? null, url: null, audioType: data.audioType ?? null }, true);
-    if (!isLive(id)) return;
-    flow.current.listen(id);
-  }, [audio, createNewThread, endCall, notifyEnd, recorder, say, setP, speakErrorLine, userName, userPhone]);
+    try {
+      const micStream = recorder.getStream();
+      if (!micStream) throw new Error("LIVE_MIC_STREAM_UNAVAILABLE");
+      await live.connect(sessionIdRef.current!, micStream);
+      if (isLive(id)) {
+        voiceThreadIdRef.current = createNewThread("ভয়েস কল");
+        setP("listening");
+      }
+    } catch (error) {
+      if (!isLive(id)) return;
+      const code = error instanceof Error ? error.message : "GEMINI_LIVE_CONNECT_FAILED";
+      console.error(`[Oxpecker Voice] code=${code}`);
+      void live.disconnect();
+      recorder.close();
+      setErrorInfo({ kind: "service", title: "লাইভ ভয়েস চালু করা যায়নি", detail: "কল শেষ করে আবার চেষ্টা করুন।" });
+      setP("error");
+    }
+  }, [createNewThread, endCall, live, notifyEnd, recorder, setP, speakErrorLine, userName, userPhone]);
 
   /** One tap — shown ONLY when the browser itself blocked audio (autoplay policy). */
   const handleTap = useCallback(async (): Promise<void> => {
@@ -989,15 +930,14 @@ export function VoiceCallScreen({
     mutedRef.current = next;
     setMutedState(next);
     recorder.setMuted(next);
+    live.setMuted(next);
     const id = callRef.current;
     if (!isLive(id)) return;
     if (next) {
       recorder.cancel();
       setMicLevel(0);
-    } else if (phaseRef.current === "listening") {
-      flow.current.listen(id);
     }
-  }, [recorder]);
+  }, [live, recorder]);
 
   /**
    * Speaker / earpiece-style gain. HONEST: no browser API can switch the
@@ -1008,28 +948,12 @@ export function VoiceCallScreen({
     loudRef.current = next;
     setLoudState(next);
     audio.setLoud(next);
-  }, [audio]);
+    live.setLoud(next);
+  }, [audio, live]);
 
   // ---- wiring -----------------------------------------------------------------
 
   flow.current = { listen, say, speakNow, processUtterance, sendTurn, recover, endFromServer, endCall, playFiller };
-
-  // Warm both cues once, off the critical path: the mic and the session request
-  // are never made to wait for audio decoding.
-  useEffect(() => {
-    preloadCallSounds();
-  }, []);
-
-  // The waveform follows the CALLER's voice while listening. (The assistant's
-  // own playback level comes from the audio hook, into `outLevel`.)
-  // Destructured because the hook's returned object is new on every render,
-  // while this function is stable — depending on the object would re-subscribe
-  // the listener on every state change.
-  const { setLevelListener } = recorder;
-  useEffect(() => {
-    setLevelListener((level) => setMicLevel(level));
-    return () => setLevelListener(null);
-  }, [setLevelListener]);
 
   // Keep the newest turn in view as the conversation grows.
   useEffect(() => {
@@ -1072,23 +996,22 @@ export function VoiceCallScreen({
     return () => window.removeEventListener("pagehide", onHide);
   }, []);
 
-  // Network dropped / came back: say so once; NO greeting on reconnect.
+  // Do not quietly switch engines after a network failure. Report the state
+  // and leave retry/end to the caller.
   useEffect(() => {
     const onOffline = () => {
       const id = callRef.current;
       if (!isLive(id)) return;
-      audio.stopAll();
       recorder.cancel();
-      void speakNow(id, langRef.current === "en" ? VOICE_LINES.offline.en : VOICE_LINES.offline.bn, null);
+      const message = langRef.current === "en" ? VOICE_LINES.offline.en : VOICE_LINES.offline.bn;
+      pushLine("assistant", message);
+      setErrorInfo({ kind: "network", title: message, detail: "ইন্টারনেট সংযোগ ফিরলে কলটি শেষ করে আবার চেষ্টা করুন।" });
+      setP("error");
     };
     const onOnline = () => {
       const id = callRef.current;
       if (!isLive(id) || !inCall || phaseRef.current === "error" || phaseRef.current === "emergency") return;
-      // The connection is back: simply resume listening. No greeting, no
-      // announcement — a reconnect is not a new call.
-      audio.stopAll();
-      recorder.cancel();
-      flow.current.listen(id);
+      // A new socket is not a resumed Gemini session. Do not claim recovery.
     };
     window.addEventListener("offline", onOffline);
     window.addEventListener("online", onOnline);
@@ -1096,7 +1019,7 @@ export function VoiceCallScreen({
       window.removeEventListener("offline", onOffline);
       window.removeEventListener("online", onOnline);
     };
-  }, [audio, recorder, speakNow, inCall]);
+  }, [pushLine, recorder, inCall, setP]);
 
   // Browser Web Speech fallback (server hearing failed twice).
   useEffect(() => {
@@ -1142,35 +1065,26 @@ export function VoiceCallScreen({
       const s = Math.max(0, Math.floor((Date.now() - startedAtRef.current) / 1000));
       setElapsed(s);
 
-      // 150 s — say it once. If the caller is mid-sentence, wait: talking over
-      // them is exactly what this screen must not do. The next tick retries.
+      // 150 s — add one written system notice without interrupting Live audio.
       if (s >= limitsRef.current.warnAtSeconds && !warnedRef.current) {
         if (recorderRef.current.isSpeechNow()) return;
         warnedRef.current = true;
         setWarned(true);
-        if (phaseRef.current === "listening") {
-          void (async () => {
-            await flow.current.say(id, inLang(VOICE_TIME_WARNING), null, false);
-            if (isLive(id)) flow.current.listen(id);
-          })();
-        }
+        pushLine("assistant", inLang(VOICE_TIME_WARNING));
         return;
       }
 
-      // 180 s — closing line, then a clean end. The server enforces the same
-      // number, so the two can never disagree.
+      // 180 s — written system notice, then a clean end. The server enforces
+      // the same number, so the two clocks cannot disagree.
       if (s >= limitsRef.current.maxSessionSeconds) {
         window.clearInterval(iv);
         recorderRef.current.cancel();
-        void (async () => {
-          await flow.current.say(id, `${inLang(VOICE_TIME_UP)} ${inLang(VOICE_CLOSING)}`, null, false);
-          if (isLive(id)) flow.current.endCall();
-        })();
+        pushLine("assistant", `${inLang(VOICE_TIME_UP)} ${inLang(VOICE_CLOSING)}`);
+        if (isLive(id)) flow.current.endCall();
       }
     }, 250);
     return () => window.clearInterval(iv);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inCall]);
+  }, [inCall, pushLine]);
 
   // ---- render -----------------------------------------------------------------
 

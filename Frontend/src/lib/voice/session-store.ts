@@ -59,6 +59,8 @@ export interface VoiceSession {
   /** Usage has been written to AuditLog exactly once. */
   logged: boolean;
   startedAt: number;
+  /** Whether this session contributes to the legacy across-call memory map. */
+  trackMemory: boolean;
   warned150: boolean;
   ended: boolean;
   /** True when the previous call's problem was carried into this call. */
@@ -182,6 +184,7 @@ export function createVoiceSession(init: {
   consentToStoreTranscript: boolean;
   userLat: number | null;
   userLng: number | null;
+  trackMemory?: boolean;
 }): VoiceSession {
   // Drop long-expired records so neither map grows without bound. A session
   // that was abandoned (caller closed the tab) is counted for cost here.
@@ -227,6 +230,7 @@ export function createVoiceSession(init: {
     brainFailures: 0,
     logged: false,
     startedAt: now,
+    trackMemory: init.trackMemory !== false,
     warned150: false,
     ended: false,
     carriedOver: false,
@@ -252,14 +256,17 @@ export function createVoiceSession(init: {
   };
   sessions.set(session.id, session);
 
-  const prev = memory.get(init.userId);  memory.set(init.userId, {
-    sessions: (prev?.sessions || 0) + 1,
-    lastStartedAt: now,
-    lastLang: prev?.lastLang || "bn",
-    lastSummary: prev?.lastSummary || "",
-    lastSpeciality: prev?.lastSpeciality || null,
-    lastBooked: Boolean(prev?.lastBooked),
-  });
+  if (session.trackMemory) {
+    const prev = memory.get(init.userId);
+    memory.set(init.userId, {
+      sessions: (prev?.sessions || 0) + 1,
+      lastStartedAt: now,
+      lastLang: prev?.lastLang || "bn",
+      lastSummary: prev?.lastSummary || "",
+      lastSpeciality: prev?.lastSpeciality || null,
+      lastBooked: Boolean(prev?.lastBooked),
+    });
+  }
   return session;
 }
 
@@ -279,15 +286,17 @@ export function endVoiceSession(session: VoiceSession): void {
   session.ended = true;
   const d = daily();
   d.estCostUsd += estimateCostUsd(session.usage);
-  const prev = memory.get(session.userId);
-  memory.set(session.userId, {
-    sessions: prev?.sessions || 1,
-    lastStartedAt: prev?.lastStartedAt || session.startedAt,
-    lastLang: session.lang,
-    lastSummary: session.symptomSummary || prev?.lastSummary || "",
-    lastSpeciality: session.speciality || prev?.lastSpeciality || null,
-    lastBooked: Boolean(session.appointmentId) || Boolean(prev?.lastBooked),
-  });
+  if (session.trackMemory) {
+    const prev = memory.get(session.userId);
+    memory.set(session.userId, {
+      sessions: prev?.sessions || 1,
+      lastStartedAt: prev?.lastStartedAt || session.startedAt,
+      lastLang: session.lang,
+      lastSummary: session.symptomSummary || prev?.lastSummary || "",
+      lastSpeciality: session.speciality || prev?.lastSpeciality || null,
+      lastBooked: Boolean(session.appointmentId) || Boolean(prev?.lastBooked),
+    });
+  }
   // Keep the record briefly for the slip/GET calls, then it expires via getVoiceSession TTL.
 }
 

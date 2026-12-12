@@ -327,6 +327,14 @@ function brainSystem(session: VoiceSession, note: string): string {
   ].join("\n");
 }
 
+/** The existing clinical, language and dialect rules used by Gemini Live. */
+export function liveSystemInstruction(session: VoiceSession): string {
+  const base = brainSystem(session, "");
+  const liveVoiceRules =
+    "VOICE ENGINE RULES: Speak in a natural, warm, calm female voice with organic human pacing, pitch variation, and brief breathing pauses. Keep spoken replies concise (1–4 natural sentences unless asked for detail) and never read out markdown, bullet points, or symbols. Never use robotic clichés like 'As an AI' or repeat generic openers like 'Okay'/'Sure'. Speak naturally in conversational Bengali (বাংলা) smoothly mixed with everyday English terms, or match the user's spoken language.";
+  return `${base}\n${liveVoiceRules}`;
+}
+
 /** The transcript already ends with the caller's latest words. */
 function brainMessages(session: VoiceSession, note: string): BrainMessage[] {
   const history = session.transcript.slice(-HISTORY_TURNS);

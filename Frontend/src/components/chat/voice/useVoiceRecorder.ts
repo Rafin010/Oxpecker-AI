@@ -165,7 +165,7 @@ export function useVoiceRecorder() {
   const supported =
     typeof window !== "undefined" &&
     Boolean(navigator.mediaDevices?.getUserMedia) &&
-    typeof MediaRecorder !== "undefined";
+    Boolean(window.AudioContext || (window as any).webkitAudioContext);
 
   const classifyMicError = (err: unknown): RecorderState => {
     const name = (err as { name?: string } | null)?.name;
@@ -210,7 +210,7 @@ export function useVoiceRecorder() {
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: { ideal: 1 } },
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
     } catch (err) {
       if (gen !== genRef.current) return "idle"; // the call ended while prompting
@@ -440,6 +440,7 @@ export function useVoiceRecorder() {
   );
 
   const isMuted = useCallback((): boolean => mutedRef.current, []);
+  const getStream = useCallback((): MediaStream | null => streamRef.current, []);
 
   /** Close mic + audio context entirely (end of call — no mic leaks). */
   const close = useCallback(() => {
@@ -469,6 +470,7 @@ export function useVoiceRecorder() {
     setLevelListener,
     setMuted,
     isMuted,
+    getStream,
     isSpeechNow,
     vadReady,
     unlock,
