@@ -127,7 +127,7 @@ function ControlButton({
       >
         {icon}
       </button>
-      <span className="text-[12px] font-bold text-slate-500">{label}</span>
+        <span className="text-[12px] font-bold text-slate-500">{label}</span>
     </div>
   );
 }
@@ -141,8 +141,8 @@ function ErrorPanel({ info, onRetry }: { info: ErrorInfo; onRetry: () => void })
       <div className="w-16 h-16 mx-auto rounded-2xl bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-500">
         {icon}
       </div>
-      <p className="mt-5 text-[17px] font-bold text-slate-700 leading-relaxed">{info.title}</p>
-      <p className="mt-2 text-[14px] font-medium text-slate-500 leading-relaxed">{info.detail}</p>
+      <p className="mt-5 text-[17px] font-bold leading-relaxed text-slate-700">{info.title}</p>
+      <p className="mt-2 text-[14px] font-medium leading-relaxed text-slate-500">{info.detail}</p>
       <p className="mt-2 text-[13px] font-medium text-slate-400">নিচে চ্যাটে লিখে কথা বলতে পারেন।</p>
       {retryable && (
         <button
@@ -1166,7 +1166,7 @@ export function VoiceCallScreen({
     body = (
       <>
         {timeline.length === 0 ? (
-          <p className="mt-6 text-center text-[15px] font-medium text-slate-400">
+          <p className="mt-2 text-center text-[15px] font-medium text-slate-500">
             {phase === "connecting" ? "সংযোগ হচ্ছে…" : "বলুন, আমি শুনছি…"}
           </p>
         ) : (
@@ -1175,7 +1175,7 @@ export function VoiceCallScreen({
               <p
                 className={
                   m.role === "user"
-                    ? "max-w-[85%] rounded-2xl rounded-br-md bg-slate-100 px-4 py-2.5 text-[15px] font-normal text-slate-500"
+                    ? "max-w-[85%] rounded-2xl rounded-br-md bg-slate-100 px-4 py-2.5 text-[15px] font-normal text-slate-700"
                     : "max-w-[92%] rounded-2xl rounded-bl-md bg-sky-50 px-4 py-2.5 text-[16px] font-normal leading-relaxed text-slate-800"
                 }
               >
@@ -1186,24 +1186,25 @@ export function VoiceCallScreen({
         )}
         <div ref={timelineEndRef} />
         {audioFailed && (
-          <p className="mt-4 text-[15px] font-semibold text-amber-700 bg-amber-50 border border-amber-100 rounded-xl px-4 py-3">
+          <p className="mt-4 rounded-xl border border-amber-100 bg-amber-50 px-4 py-3 text-[15px] font-semibold text-amber-700">
             {inLang(VOICE_LINES.audioUnavailable)}
           </p>
         )}
-        <p className="mt-4 text-[12px] text-slate-400 font-medium border-t border-slate-100 pt-3">{inLang(VOICE_SAFETY_LINE)}</p>
+        <p className="mt-4 border-t border-slate-200 pt-3 text-[12px] font-medium text-slate-500">{inLang(VOICE_SAFETY_LINE)}</p>
       </>
     );
   }
 
-  // ---- full-screen page variant -----------------------------------------------
+  // ---- same-page overlay variant ----------------------------------------------
   //
-  // Mobile gets the full call screen. Desktop leaves the active chat visible;
-  // ChatHistory renders each spoken line beneath the voice-only popup.
+  // The chat page remains visible on every viewport. Desktop gets the movable
+  // voice-only popup; mobile gets a compact floating voice panel above the
+  // composer and navigation, with no backdrop that hides the thread.
   if (variant === "page") {
     return (
       <div
         lang={langRef.current}
-        className="pointer-events-none fixed inset-0 z-[100] font-bengali max-[768px]:pointer-events-auto max-[768px]:flex max-[768px]:min-h-[100dvh] max-[768px]:flex-col max-[768px]:bg-white"
+        className="pointer-events-none fixed inset-0 z-[100] font-bengali"
       >
         {/* Desktop call header: same timer source as the draggable popup. */}
         <div className="pointer-events-none fixed left-1/2 top-3 z-[110] -translate-x-1/2 text-center max-[768px]:hidden" aria-live="polite">
@@ -1213,31 +1214,26 @@ export function VoiceCallScreen({
           </p>
         </div>
         <div
-          className={`mx-auto hidden w-full max-w-2xl flex-1 flex-col px-4 sm:px-6 ${
-            // MOBILE = VOICE ONLY: while a normal call is live, the phone shows
-            // nothing but the glassy waveform popup — no header, no transcript,
-            // no controls (the popup's icons already carry mute/speaker/end).
-            // The column returns when there is something to READ: call ended,
-            // an error, or an emergency red panel with the hotline.
-            inCall && !ended && phase !== "emergency" && phase !== "error"
-              ? "max-[768px]:hidden"
-              : "max-[768px]:!flex"
-          }`}
-          style={{ paddingTop: "max(1.25rem, env(safe-area-inset-top))" }}
+          className="pointer-events-auto mx-auto hidden w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white/95 px-4 text-slate-900 shadow-lg backdrop-blur-md max-[768px]:fixed max-[768px]:left-3 max-[768px]:right-3 max-[768px]:flex max-[768px]:px-3"
+          style={{
+            bottom: "calc(env(safe-area-inset-bottom) + 5rem)",
+            maxHeight: "min(42dvh, 320px)",
+            paddingTop: "0.75rem",
+            paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))",
+          }}
         >
-          {/* PAGE HEADER — identity + header timer (one shared clock, shown
-              here and in the popup). */}
-          <div className="flex items-center gap-3 border-b border-slate-200/70 pb-3">
+          {/* Desktop header clock; the compact mobile card omits identity text. */}
+          <div className="flex shrink-0 items-center gap-3 border-b border-slate-200 pb-3 max-[768px]:hidden">
             <div className="relative w-11 h-11 shrink-0 rounded-full bg-white overflow-hidden">
               <Image src="/images/Oxpecker_icon.png" alt="Oxpecker AI" fill sizes="44px" className="object-contain p-1.5" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-[16px] font-black text-slate-800 leading-tight">Oxpecker AI</p>
-              <p className="text-[11.5px] font-semibold leading-tight text-slate-400">
+              <p className="text-[16px] font-black leading-tight text-slate-800">Oxpecker AI</p>
+              <p className="text-[11.5px] font-semibold leading-tight text-slate-500">
                 {inCall ? "কল চলছে" : "ভয়েস কল"}
               </p>
             </div>
-            <div className="min-w-[82px] rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-center">
+            <div className="min-w-[82px] rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-center max-[768px]:hidden">
               <p className="text-[23px] font-bold tracking-tight text-slate-800 tabular-nums leading-none" aria-label="কত সময় ধরে কল চলছে">
                 {mm}:{ss}
               </p>
@@ -1245,40 +1241,53 @@ export function VoiceCallScreen({
             </div>
           </div>
 
-          {/* STATUS — listening/speaking indicator for the transcript zone. */}
-          <p className="mt-4 text-center text-[18px] font-medium text-slate-800" aria-live="polite">
-            {statusText}
-          </p>
-          {phase === "connecting" && (
-            <p className="mt-1 flex items-center justify-center gap-2 text-[13px] font-semibold text-slate-400">
-              <Loader2 size={15} className="animate-spin" /> মাইক্রোফোন চালু হচ্ছে…
-            </p>
-          )}
-
-          {/* TRANSCRIPT ZONE — all text lives here, never in the popup. */}
-          <div className="mt-3 flex-1 min-h-0 overflow-y-auto px-1 pb-4 flex flex-col">
-            <div className="mt-auto w-full">{body}</div>
+          {/* The voice block stays fixed above the controls. Live transcript is
+              written into the existing chat thread behind this transparent overlay. */}
+          <div className="flex min-h-0 flex-col items-center justify-center py-1 max-[768px]:flex-1">
+            {ended && !inCall ? (
+              <div className="max-h-[20dvh] overflow-y-auto max-[768px]:w-full">{body}</div>
+            ) : phase === "emergency" && emergency ? (
+              <div className="w-full text-center text-sm font-semibold text-red-700" role="alert">
+                <p>{emergency.condition}</p>
+                <a href={`tel:${emergency.callNumber}`} className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-lg bg-red-600 px-4 text-white">
+                  <FaPhoneIcon size={15} /> ৯৯৯-এ কল করুন
+                </a>
+              </div>
+            ) : phase === "error" && errorInfo ? (
+              <p className="mb-1 text-center text-xs font-medium text-amber-800" role="status">{errorInfo.title}</p>
+            ) : null}
+            {!(ended && !inCall) && (
+              <>
+                <p className="text-center text-sm font-medium text-slate-700" aria-live="polite">{statusText}</p>
+                {phase === "connecting" && (
+                  <p className="mt-0.5 flex items-center justify-center gap-1.5 text-xs font-medium text-slate-500">
+                    <Loader2 size={13} className="animate-spin" /> মাইক্রোফোন চালু হচ্ছে…
+                  </p>
+                )}
+                <div className="mt-1.5">
+                  <VoiceWaveform
+                    level={waveformLevel}
+                    active={waveActive}
+                    color={phase === "speaking" ? "bg-sky-500" : "bg-[#25D366]"}
+                  />
+                </div>
+                <p className={`mt-1 text-center text-sm font-bold tabular-nums ${nearEnd ? "text-red-600" : "text-slate-700"}`} aria-label="কত সময় ধরে কল চলছে">
+                  {mm}:{ss}{nearEnd && <span className="ml-2">সময় প্রায় শেষ</span>}
+                </p>
+              </>
+            )}
           </div>
 
-          {/* CONTROLS — same three actions as the popup icons. */}
+          {/* Mobile exposes only mute and hang-up; the panel stays compact. */}
           {!(ended && !inCall) && (
-            <div
-              className="border-t border-slate-200/70 pt-3"
-              style={{ paddingBottom: "max(1.25rem, env(safe-area-inset-bottom))" }}
-            >
-              <div className="flex items-start justify-center gap-9">
+            <div className="shrink-0 border-t border-slate-200 pt-2">
+              <div className="flex items-center justify-center gap-10">
                 <ControlButton
                   onClick={toggleMute}
                   on={muted}
                   muted={muted}
                   label={muted ? "আনমিউট" : "মিউট"}
                   icon={muted ? <MicOff size={24} /> : <Mic size={24} />}
-                />
-                <ControlButton
-                  onClick={toggleSpeaker}
-                  on={!loud}
-                  label={loud ? "স্পিকার" : "ইয়ারপিস"}
-                  icon={loud ? <Volume2 size={24} /> : <Volume1 size={24} />}
                 />
                 <ControlButton onClick={() => endCall("user")} danger label="শেষ" icon={<PhoneOff size={26} />} />
               </div>
@@ -1424,7 +1433,7 @@ export function VoiceCallScreen({
               is removed rather than left there doing nothing. */}
           {!(ended && !inCall) && (
             <div
-              className="px-5 pt-3 border-t border-slate-100 bg-slate-50 shrink-0"
+              className="shrink-0 border-t border-slate-200 bg-white/90 px-5 pt-3"
               style={{ paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))" }}
             >
               <div className="flex items-start justify-center gap-7 sm:gap-9">
@@ -1448,7 +1457,7 @@ export function VoiceCallScreen({
 
           {/* Shown ONLY if the browser itself blocked audio (autoplay policy). */}
           {needsTap && (
-            <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/85 backdrop-blur-[2px] sm:rounded-[28px]">
+            <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/95 sm:rounded-[28px]">
               <button
                 type="button"
                 onClick={() => void handleTap()}
