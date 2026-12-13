@@ -81,7 +81,10 @@ export default function AppLayout({
   return (
     <AuthGuard>
       <ChatHistoryProvider>
-        <div className="flex h-screen overflow-hidden bg-[#F8FAFC]">
+        <div
+          className="flex h-screen overflow-hidden bg-[#F8FAFC]"
+          data-voice-call-open={voiceCallOpen ? "true" : undefined}
+        >
           
           {/* 1. Left Sidebar (Hidden < 2xl, visible >= 2xl) */}
           {!isSpecialRoute && (
@@ -114,7 +117,7 @@ export default function AppLayout({
                 
                 {/* Profile Link — on the chat page with the voice flag ON, the mobile
                     header shows the green call pill instead (confirmed design, mobile only) */}
-                {showVoiceCall ? (
+                {showVoiceCall && !voiceCallOpen ? (
                   <button
                     type="button"
                     onClick={() => { setVoiceSlip(null); setVoiceCallOpen(true); }}
@@ -146,7 +149,7 @@ export default function AppLayout({
             {/* Desktop Top-Right Profile (Visible >= 2xl) */}
             {!isSpecialRoute && (
               <div className="hidden 2xl:flex absolute top-4 right-6 z-[60] items-center gap-3">
-                {showVoiceCall && (
+                {showVoiceCall && !voiceCallOpen && (
                   <button
                     type="button"
                     onClick={() => { setVoiceSlip(null); setVoiceCallOpen(true); }}

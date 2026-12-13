@@ -24,7 +24,15 @@ Observed source cause: the mobile page variant renders a fixed `inset-0` overlay
 
 Reproduction: send two ordinary chat messages and compare the action buttons beneath each assistant answer; then start a voice call and inspect any action buttons behind/inside it.
 
-Observed source area: `ChatInput`/message rendering in the chat page; source inspection is in progress. Must reproduce in an authenticated thread before changing.
+Observed source area: `ChatInput` and the chat page's post-answer action panel. The action panel currently adds the same four generic chips, a doctor link, and a Health ID action after every last bot reply. Source inspection of the Health ID action is still in progress.
+
+## After the first fixes
+
+- Live-output regression test verifies Gemini Live receives spoken-conversation rules, excludes the JSON schema, and includes the active thread context. `voice-language.test.ts`: 56 passed, 0 failed.
+- Thread-continuity source now binds the session to `activeThreadId`, seeds recent thread messages as context, and appends call transcriptions to that thread. The call-start code no longer creates a `ভয়েস কল` thread.
+- Mobile call source now uses a compact overlay panel with a transparent full-screen hit-test layer; the chat page is not covered by an opaque background. The 360px preview was observed before the latest panel rewrite; updated authenticated screenshots remain blocked by the local login/database issue.
+- Call-entry wiring now hides both header pills from the layout state and the smart-input/tablet-navbar entries through a root `data-voice-call-open` selector. The tablet navbar's `/voice-call` new-tab link was replaced with the same-page call event.
+- Targeted ESLint and `npx tsc --noEmit` passed for the call-entry wiring. The live browser could not be re-authenticated after reload because local Prisma could not reach Azure PostgreSQL.
 
 ## Verification limitation
 

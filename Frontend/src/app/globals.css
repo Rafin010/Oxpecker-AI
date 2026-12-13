@@ -65,6 +65,10 @@
 }
 
 @layer utilities {
+  [data-voice-call-open="true"] [data-voice-call-entry="true"] {
+    display: none;
+  }
+
   /* =========================================
      PREMIUM SPATIAL SHADOWS (APPLE/STRIPE-LIKE)
      ========================================= */

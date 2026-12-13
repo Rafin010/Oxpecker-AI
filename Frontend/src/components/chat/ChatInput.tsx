@@ -509,6 +509,7 @@ export function ChatInput({
               <button
                 type="button"
                 aria-label="কল করুন"
+                data-voice-call-entry="true"
                 onClick={(e) => {
                   e.stopPropagation();
                   requestVoiceCallOpen();
