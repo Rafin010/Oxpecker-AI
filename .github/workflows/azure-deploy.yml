@@ -99,13 +99,21 @@ jobs:
           BUILD_COMMIT: ${{ github.sha }}
         run: npm run build
 
-      - name: Prepare source package for Azure Oryx build
+      - name: Prepare prebuilt Linux runtime package
         run: |
-          mkdir -p Frontend/.azure-source
-          git archive HEAD Frontend | tar -x -C Frontend/.azure-source --strip-components=1
-          cd Frontend/.azure-source
-          zip -r ../../frontend-deploy.zip . \
-            -x 'node_modules/*' '.next/*' '.env*' '*/.env*' '*.log'
+          cd Frontend
+          # next.config.ts is loaded by the custom server at runtime, so keep
+          # TypeScript available even though build-only dependencies are pruned.
+          cp -a node_modules/typescript .typescript-runtime
+          npm prune --omit=dev --legacy-peer-deps
+          mkdir -p node_modules/typescript
+          cp -a .typescript-runtime/. node_modules/typescript/
+          rm -rf .typescript-runtime
+          mkdir -p .azure-runtime
+          cp -a .next public node_modules prisma server.mjs package.json .azure-runtime/
+          rm -rf .azure-runtime/.next/cache
+          cd .azure-runtime
+          zip -qr ../../frontend-deploy.zip . -x '.env*' '*/.env*' '*.log'
 
       - name: Deploy to Azure Web App (Frontend)
         uses: azure/webapps-deploy@v3
@@ -113,3 +121,4 @@ jobs:
           app-name: 'oxpecker-web'
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_FRONTEND }}
           package: './frontend-deploy.zip'
+          clean: true
