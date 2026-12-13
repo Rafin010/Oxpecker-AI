@@ -29,6 +29,8 @@ export type VoiceLang = "bn" | "en";
 
 export interface VoiceSession {
   id: string;
+  /** Local chat thread this call continues; null only when no active thread exists. */
+  conversationId: string | null;
   userId: string;
   userKey: string; // user id or IP — for caps
   ip: string;
@@ -177,6 +179,7 @@ export function checkDailyCaps(userKey: string, ip: string): string | null {
 
 export function createVoiceSession(init: {
   userId: string;
+  conversationId?: string | null;
   ip: string;
   organizationId: string;
   patientName: string;
@@ -208,6 +211,7 @@ export function createVoiceSession(init: {
 
   const session: VoiceSession = {
     id: `vs_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
+    conversationId: init.conversationId ?? null,
     userId: init.userId,
     userKey,
     ip: init.ip,

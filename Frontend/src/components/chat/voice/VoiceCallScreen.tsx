@@ -176,7 +176,7 @@ export function VoiceCallScreen({
   // start callback depends on stable values, not on the auth object's identity.
   const userName = user?.name ?? null;
   const userPhone = (user as { phone?: string } | null)?.phone ?? null;
-  const { createNewThread, addMessageToThread } = useChatHistory();
+  const { activeThreadId, getActiveThread, addMessageToThread } = useChatHistory();
   const recorder = useVoiceRecorder();
   // Two separate levels: the caller's microphone and the assistant's own
   // playback. The waveform shows whichever one is actually the active voice.
@@ -211,6 +211,10 @@ export function VoiceCallScreen({
   const abortRef = useRef<AbortController | null>(null);
   const sessionIdRef = useRef<string | null>(null);
   const voiceThreadIdRef = useRef<string | null>(null);
+  const activeThreadIdRef = useRef(activeThreadId);
+  const activeThreadRef = useRef(getActiveThread());
+  activeThreadIdRef.current = activeThreadId;
+  activeThreadRef.current = getActiveThread();
   const addMessageToThreadRef = useRef(addMessageToThread);
   addMessageToThreadRef.current = addMessageToThread;
   const historyMessageSequenceRef = useRef(0);
@@ -784,7 +788,9 @@ export function VoiceCallScreen({
       notifyEnd(previous);
     }
     const id = ++callRef.current;
-    voiceThreadIdRef.current = null;
+    // Continue the selected chat thread; opening a call must never add a new
+    // sidebar conversation. Send recent messages as context for Gemini Live.
+    voiceThreadIdRef.current = activeThreadIdRef.current;
     historyMessageSequenceRef.current = 0;
     lastTimelineLineRef.current = null;
     speechEndAtRef.current = null;
@@ -842,6 +848,14 @@ export function VoiceCallScreen({
           patientName: userName,
           phone: userPhone,
           consentToStoreTranscript: false,
+          conversationId: activeThreadIdRef.current,
+          conversationHistory: (activeThreadRef.current?.messages || [])
+            .filter((message) => message.content.trim())
+            .slice(-12)
+            .map((message) => ({
+              role: message.role === "bot" ? "assistant" : "user",
+              content: message.content,
+            })),
         }),
         signal: abortRef.current.signal,
       });
@@ -895,7 +909,6 @@ export function VoiceCallScreen({
       if (!micStream) throw new Error("LIVE_MIC_STREAM_UNAVAILABLE");
       await live.connect(sessionIdRef.current!, micStream);
       if (isLive(id)) {
-        voiceThreadIdRef.current = createNewThread("ভয়েস কল");
         setP("listening");
       }
     } catch (error) {
@@ -907,7 +920,7 @@ export function VoiceCallScreen({
       setErrorInfo({ kind: "service", title: "লাইভ ভয়েস চালু করা যায়নি", detail: "কল শেষ করে আবার চেষ্টা করুন।" });
       setP("error");
     }
-  }, [createNewThread, endCall, live, notifyEnd, recorder, setP, speakErrorLine, userName, userPhone]);
+  }, [endCall, live, notifyEnd, recorder, setP, speakErrorLine, userName, userPhone]);
 
   /** One tap — shown ONLY when the browser itself blocked audio (autoplay policy). */
   const handleTap = useCallback(async (): Promise<void> => {

@@ -59,8 +59,25 @@ export async function POST(req: NextRequest) {
     if (capMessage) return NextResponse.json({ enabled: true, configured: true, error: capMessage }, { status: 429 });
 
     const patientName = typeof body?.patientName === "string" ? body.patientName : user.name || "Patient";
+    const conversationId = typeof body?.conversationId === "string" && body.conversationId.length <= 160
+      ? body.conversationId.trim() || null
+      : null;
+    const conversationHistory = Array.isArray(body?.conversationHistory)
+      ? body.conversationHistory
+          .filter((item: unknown): item is { role: string; content: string } =>
+            !!item && typeof item === "object" &&
+            ((item as { role?: unknown }).role === "user" || (item as { role?: unknown }).role === "assistant") &&
+            typeof (item as { content?: unknown }).content === "string")
+          .slice(-12)
+          .map((item: { role: string; content: string }) => ({
+            role: item.role === "assistant" ? "assistant" as const : "user" as const,
+            text: item.content.replace(/^\|MODE:[^|]+\|/, "").trim().slice(0, 2000),
+          }))
+          .filter((item: { text: string }) => item.text.length > 0)
+      : [];
     const session = createVoiceSession({
       userId: user.id,
+      conversationId,
       ip,
       organizationId: user.organizationId || "org-default",
       patientName,
@@ -71,7 +88,8 @@ export async function POST(req: NextRequest) {
       trackMemory: false,
     });
     session.lang = "bn";
-    console.info(`[Oxpecker Voice] session session=${session.id} engine=gemini-live model=gemini-3.1-flash-live-preview voice=Aoede`);
+    session.transcript.push(...conversationHistory);
+    console.info(`[Oxpecker Voice] session session=${session.id} engine=gemini-live model=gemini-3.1-flash-live-preview voice=Aoede thread=${conversationId ? "bound" : "none"} history=${conversationHistory.length}`);
     return NextResponse.json(
       {
         enabled: true,
