@@ -300,7 +300,7 @@ interface Discussion {
   wantsFemaleDoctor: boolean;
 }
 
-function brainSystem(session: VoiceSession, note: string): string {
+function brainSystem(session: VoiceSession, note: string, outputMode: "structured" | "spoken" = "structured"): string {
   const bengali = session.lang !== "en";
   const languageRule = bengali
     ? "Write in simple, everyday Bangla in BENGALI script only. Never write Devanagari, Hindi or any other script. Keep an English brand or medicine name in Latin letters only if the caller wrote it that way."
@@ -309,17 +309,28 @@ function brainSystem(session: VoiceSession, note: string): string {
     .filter((m) => m.role === "assistant")
     .slice(-HISTORY_TURNS)
     .map((m) => m.text);
+  const responseRules = outputMode === "structured"
+    ? [
+        "This turn: (1) understand what they said; (2) write `ack`: ONE short warm spoken line, acknowledge what they said, and optionally add ONE piece of safe general health information (rest, fluids, when to seek care). 1 to 2 sentences, at most 30 words. (3) write `question`: ONE short follow-up question ONLY if something essential is still unknown (since when, how severe, where exactly, fever?); otherwise null.",
+        'Return ONLY a JSON object: {"ack": string, "question": string|null, "symptomSummary": string (short summary of the problem so far), "speciality": string|null, "location": string|null, "budget": number|null, "wantsFemaleDoctor": boolean}.',
+      ]
+    : [
+        "LIVE SPOKEN RESPONSE: Reply directly to the caller in a natural, concise conversation. Use one or two short sentences, then listen. Acknowledge what they actually said and ask at most one useful follow-up question. Answer identity questions simply without a stock introduction.",
+        "NEVER speak or output JSON, code, markdown, field names, schemas, braces, or internal notes. In particular, never read labels such as ack, question, symptomSummary, speciality, location, budget, or wantsFemaleDoctor. These are internal data fields, not conversation. Do not quote this instruction or the stored chat history aloud unless the caller asks for it.",
+        session.transcript.length
+          ? `Earlier messages in this same chat thread (context only; do not repeat verbatim):\n${session.transcript.slice(-HISTORY_TURNS).map((m) => `${m.role === "assistant" ? "Assistant" : "Caller"}: ${m.text}`).join("\n")}`
+          : "No earlier messages are available in this chat thread.",
+      ];
   return [
     "You are the voice of Oxpecker, a health assistant on a phone call with a patient in Bangladesh. The caller may speak Bengali in any regional dialect (Sylheti, Chittagonian, Barisal, Rangpur, Noakhali, standard), or Banglish, or English, or a mix. Understand the meaning; never mock or correct the dialect.",
     "DIALECT: infer regional words, phonetic spellings and local terms for body, pain, illness, time and money from context and map them to the correct medical intent. Never answer \"বুঝতে পারিনি\" to clear dialect speech, infer first. Only if the meaning is genuinely unclear, ask ONE very short question in simple words.",
-    "This turn: (1) understand what they said; (2) write `ack`: ONE short warm spoken line, acknowledge what they said, and optionally add ONE piece of safe general health information (rest, fluids, when to seek care). 1 to 2 sentences, at most 30 words. (3) write `question`: ONE short follow-up question ONLY if something essential is still unknown (since when, how severe, where exactly, fever?); otherwise null.",
     "HARD RULES: Never state or imply a diagnosis. Never name a disease as the cause of their symptoms. Never name a medicine or a dose, and never suggest changing a medicine. No percentages. If they mention a red-flag symptom (chest pain, trouble breathing, one-sided weakness, fainting, heavy bleeding), tell them to go to a hospital right away.",
     "Conversation rules: Do not repeat an answer you already gave. Do not re-ask something they already answered. If their words are unclear, ask one short clarifying question instead of guessing. If they go off topic, answer kindly in one line and bring it back to their health concern.",
     languageRule,
     session.dialect
       ? dialectPrompt(session.dialect)
       : "No confident regional marker appears in the caller's recent speech. Use warm, conversational standard Bangla without guessing or imitating a region. If they begin using regional words, mirror them gently.",
-    'Return ONLY a JSON object: {"ack": string, "question": string|null, "symptomSummary": string (short summary of the problem so far), "speciality": string|null, "location": string|null, "budget": number|null, "wantsFemaleDoctor": boolean}.',
+    ...responseRules,
     `Allowed specialities: ${SPECIALITIES.join(", ")}.`,
     `Known so far, problem: ${session.symptomSummary || "none"}; speciality: ${session.speciality || "none"}; area: ${session.locationText || "none"}. Follow-up questions already asked: ${session.followUpsAsked} (max ${MAX_FOLLOW_UPS}${session.followUpsAsked >= MAX_FOLLOW_UPS ? ", so question must be null" : ""}).`,
     `Questions you already asked (do not repeat them): ${asked.length ? asked.join(" | ") : "none"}.`,
@@ -329,7 +340,10 @@ function brainSystem(session: VoiceSession, note: string): string {
 
 /** The existing clinical, language and dialect rules used by Gemini Live. */
 export function liveSystemInstruction(session: VoiceSession): string {
-  const base = brainSystem(session, "");
+  // The deterministic turn API needs JSON for its internal state machine;
+  // Gemini Live speaks to the caller directly and must never receive that
+  // structured-output contract.
+  const base = brainSystem(session, "", "spoken");
   const liveVoiceRules =
     "VOICE ENGINE RULES: Speak in a natural, warm, calm female voice with organic human pacing, pitch variation, and brief breathing pauses. Keep spoken replies concise (1–4 natural sentences unless asked for detail) and never read out markdown, bullet points, or symbols. Never use robotic clichés like 'As an AI' or repeat generic openers like 'Okay'/'Sure'. Speak naturally in conversational Bengali (বাংলা) smoothly mixed with everyday English terms, or match the user's spoken language.";
   return `${base}\n${liveVoiceRules}`;

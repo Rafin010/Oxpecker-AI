@@ -22,7 +22,9 @@ import {
   detectDirectoryQuestion,
   scriptMatchesLang,
   looksBanglish,
+  liveSystemInstruction,
 } from "../voice/conversation";
+import { createVoiceSession } from "../voice/session-store";
 import { buildGreeting, cleanFirstName } from "../voice/greeting";
 import { pickTranscript, splitSentences, withNaturalPauses } from "../voice/azure-speech";
 import { detectDialect, dialectPrompt, regionFromPlace } from "../voice/dialect";
@@ -402,6 +404,30 @@ function run() {
     assert.ok(block.includes("সিলেটি"), block);
     assert.ok(/Never mock/.test(block), block);
     assert.equal(dialectPrompt(null), "");
+  });
+
+  test("Gemini Live prompt is spoken conversation, never the internal JSON schema", () => {
+    const session = createVoiceSession({
+      userId: `voice-prompt-test-${Date.now()}`,
+      ip: "127.0.0.1",
+      organizationId: "test",
+      patientName: "Test caller",
+      phone: null,
+      consentToStoreTranscript: false,
+      userLat: null,
+      userLng: null,
+      trackMemory: false,
+    });
+    session.transcript.push(
+      { role: "user", text: "আমার মাথা ব্যথা করছে" },
+      { role: "assistant", text: "কতক্ষণ ধরে ব্যথা হচ্ছে?" },
+    );
+    const prompt = liveSystemInstruction(session);
+    assert.ok(prompt.includes("LIVE SPOKEN RESPONSE"), prompt);
+    assert.ok(prompt.includes("NEVER speak or output JSON"), prompt);
+    assert.ok(prompt.includes("Caller: আমার মাথা ব্যথা করছে"), prompt);
+    assert.ok(!prompt.includes("Return ONLY a JSON object"), prompt);
+    assert.ok(!prompt.includes('"symptomSummary": string'), prompt);
   });
 
   test("dashes: no em/en dash ever survives into spoken text", () => {
