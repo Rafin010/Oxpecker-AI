@@ -162,8 +162,8 @@ export function VoiceCallScreen({
   open,
   onClose,
   onBookingComplete,
-  // "modal": the compact call screen. "page": the responsive call surface:
-  // full-screen on mobile, with a voice-only popup over the live chat on desktop.
+  // "modal": the standalone call screen. "page": same-page call overlay;
+  // mobile uses a full-screen transparent call surface over the live chat.
   variant = "modal",
 }: {
   open: boolean;
@@ -299,7 +299,7 @@ export function VoiceCallScreen({
       setErrorInfo({ kind: "network", title: message, detail: "আবার কল করে চেষ্টা করুন।" });
       setP("error");
     }
-  }, setMicLevel);
+  }, setMicLevel, setOutLevel);
 
   /** Keep system errors visible; never switch to a second speech engine. */
   const speakErrorLine = useCallback(
@@ -1214,14 +1214,23 @@ export function VoiceCallScreen({
           </p>
         </div>
         <div
-          className="pointer-events-auto mx-auto hidden w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white/95 px-4 text-slate-900 shadow-lg backdrop-blur-md max-[768px]:fixed max-[768px]:left-3 max-[768px]:right-3 max-[768px]:flex max-[768px]:px-3"
+          className="pointer-events-auto mx-auto hidden w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white/95 px-4 text-slate-900 shadow-lg backdrop-blur-md max-[768px]:fixed max-[768px]:inset-0 max-[768px]:flex max-[768px]:rounded-none max-[768px]:border-0 max-[768px]:bg-transparent max-[768px]:px-5 max-[768px]:shadow-none max-[768px]:backdrop-blur-none"
           style={{
-            bottom: "calc(env(safe-area-inset-bottom) + 5rem)",
-            maxHeight: "min(42dvh, 320px)",
-            paddingTop: "0.75rem",
-            paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))",
+            bottom: 0,
+            maxHeight: "100dvh",
+            paddingTop: "max(1rem, env(safe-area-inset-top))",
+            paddingBottom: "max(1rem, env(safe-area-inset-bottom))",
           }}
         >
+          <div className="hidden shrink-0 items-center gap-3 rounded-2xl border border-slate-200 bg-white/90 px-4 py-3 text-slate-900 shadow-sm max-[768px]:flex" style={{ marginTop: "max(3.5rem, env(safe-area-inset-top))" }}>
+            <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-white">
+              <Image src="/images/Oxpecker_icon.png" alt="Oxpecker AI" fill sizes="48px" className="object-contain p-1.5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-base font-bold leading-tight">Oxpecker AI</p>
+              <p className="mt-0.5 text-xs font-medium text-slate-500">{inCall ? "কল চলছে" : "সংযোগ হচ্ছে"}</p>
+            </div>
+          </div>
           {/* Desktop header clock; the compact mobile card omits identity text. */}
           <div className="flex shrink-0 items-center gap-3 border-b border-slate-200 pb-3 max-[768px]:hidden">
             <div className="relative w-11 h-11 shrink-0 rounded-full bg-white overflow-hidden">
@@ -1280,14 +1289,20 @@ export function VoiceCallScreen({
 
           {/* Mobile exposes only mute and hang-up; the panel stays compact. */}
           {!(ended && !inCall) && (
-            <div className="shrink-0 border-t border-slate-200 pt-2">
-              <div className="flex items-center justify-center gap-10">
+            <div className="shrink-0 border-t border-slate-200 pt-2 max-[768px]:rounded-3xl max-[768px]:border max-[768px]:bg-white/90 max-[768px]:px-3 max-[768px]:pt-3 max-[768px]:shadow-sm">
+              <div className="flex items-start justify-center gap-5 max-[360px]:gap-3">
                 <ControlButton
                   onClick={toggleMute}
                   on={muted}
                   muted={muted}
                   label={muted ? "আনমিউট" : "মিউট"}
                   icon={muted ? <MicOff size={24} /> : <Mic size={24} />}
+                />
+                <ControlButton
+                  onClick={toggleSpeaker}
+                  on={!loud}
+                  label={loud ? "শব্দ কমান" : "শব্দ বাড়ান"}
+                  icon={loud ? <Volume2 size={24} /> : <Volume1 size={24} />}
                 />
                 <ControlButton onClick={() => endCall("user")} danger label="শেষ" icon={<PhoneOff size={26} />} />
               </div>

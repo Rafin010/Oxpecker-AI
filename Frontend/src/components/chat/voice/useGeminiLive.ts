@@ -32,21 +32,31 @@ function decodePcmBase64(encoded: string): Float32Array {
   return samples;
 }
 
-export function useGeminiLive(onEvent: (event: LiveEvent) => void, onMicLevel: (level: number) => void) {
+export function useGeminiLive(
+  onEvent: (event: LiveEvent) => void,
+  onMicLevel: (level: number) => void,
+  onOutputLevel: (level: number) => void,
+) {
   const [connected, setConnected] = useState(false);
   const socketRef = useRef<WebSocket | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const inputContextRef = useRef<AudioContext | null>(null);
   const outputContextRef = useRef<AudioContext | null>(null);
+  const inputAnalyserRef = useRef<AnalyserNode | null>(null);
+  const outputAnalyserRef = useRef<AnalyserNode | null>(null);
+  const inputRafRef = useRef<number | null>(null);
+  const outputRafRef = useRef<number | null>(null);
   const sourcesRef = useRef<Set<AudioBufferSourceNode>>(new Set());
   const nextStartTimeRef = useRef(0);
   const mutedRef = useRef(false);
-  const volumeRef = useRef(1);
+  const volumeRef = useRef(0.82);
   const onEventRef = useRef(onEvent);
   const onMicLevelRef = useRef(onMicLevel);
+  const onOutputLevelRef = useRef(onOutputLevel);
   const transcriptionRef = useRef<{ user: string; assistant: string }>({ user: "", assistant: "" });
   onEventRef.current = onEvent;
   onMicLevelRef.current = onMicLevel;
+  onOutputLevelRef.current = onOutputLevel;
 
   const stopPlayback = useCallback(() => {
     for (const source of sourcesRef.current) {
@@ -55,6 +65,7 @@ export function useGeminiLive(onEvent: (event: LiveEvent) => void, onMicLevel: (
     }
     sourcesRef.current.clear();
     nextStartTimeRef.current = 0;
+    onOutputLevelRef.current(0);
   }, []);
 
   const disconnect = useCallback(async () => {
@@ -63,6 +74,14 @@ export function useGeminiLive(onEvent: (event: LiveEvent) => void, onMicLevel: (
     socketRef.current?.close(1000, "Call ended");
     socketRef.current = null;
     stopPlayback();
+    if (inputRafRef.current !== null) cancelAnimationFrame(inputRafRef.current);
+    if (outputRafRef.current !== null) cancelAnimationFrame(outputRafRef.current);
+    inputRafRef.current = null;
+    outputRafRef.current = null;
+    inputAnalyserRef.current = null;
+    outputAnalyserRef.current = null;
+    onMicLevelRef.current(0);
+    onOutputLevelRef.current(0);
     streamRef.current = null;
     transcriptionRef.current = { user: "", assistant: "" };
     const contexts = [inputContextRef.current, outputContextRef.current];
@@ -86,6 +105,35 @@ export function useGeminiLive(onEvent: (event: LiveEvent) => void, onMicLevel: (
     }
     await input.resume();
     await output.resume();
+
+    const inputAnalyser = input.createAnalyser();
+    inputAnalyser.fftSize = 512;
+    inputAnalyser.smoothingTimeConstant = 0;
+    inputAnalyserRef.current = inputAnalyser;
+    const inputSamples = new Float32Array(inputAnalyser.fftSize);
+    const sampleInput = () => {
+      inputRafRef.current = requestAnimationFrame(sampleInput);
+      inputAnalyser.getFloatTimeDomainData(inputSamples);
+      let sum = 0;
+      for (let i = 0; i < inputSamples.length; i++) sum += inputSamples[i] * inputSamples[i];
+      onMicLevelRef.current(Math.sqrt(sum / inputSamples.length));
+    };
+    inputRafRef.current = requestAnimationFrame(sampleInput);
+
+    const outputAnalyser = output.createAnalyser();
+    outputAnalyser.fftSize = 512;
+    outputAnalyser.smoothingTimeConstant = 0;
+    outputAnalyser.connect(output.destination);
+    outputAnalyserRef.current = outputAnalyser;
+    const outputSamples = new Float32Array(outputAnalyser.fftSize);
+    const sampleOutput = () => {
+      outputRafRef.current = requestAnimationFrame(sampleOutput);
+      outputAnalyser.getFloatTimeDomainData(outputSamples);
+      let sum = 0;
+      for (let i = 0; i < outputSamples.length; i++) sum += outputSamples[i] * outputSamples[i];
+      onOutputLevelRef.current(Math.sqrt(sum / outputSamples.length));
+    };
+    outputRafRef.current = requestAnimationFrame(sampleOutput);
 
     const socketUrl = new URL("/live", window.location.href);
     socketUrl.protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
@@ -138,7 +186,7 @@ export function useGeminiLive(onEvent: (event: LiveEvent) => void, onMicLevel: (
         const gain = ctx.createGain();
         gain.gain.value = volumeRef.current;
         source.connect(gain);
-        gain.connect(ctx.destination);
+        gain.connect(outputAnalyserRef.current || ctx.destination);
         if (nextStartTimeRef.current < ctx.currentTime) nextStartTimeRef.current = ctx.currentTime + 0.03;
         source.start(nextStartTimeRef.current);
         nextStartTimeRef.current += buffer.duration;
@@ -172,18 +220,17 @@ export function useGeminiLive(onEvent: (event: LiveEvent) => void, onMicLevel: (
     });
 
     const source = input.createMediaStreamSource(stream);
+    const inputAnalyserNode = inputAnalyserRef.current;
     const processor = input.createScriptProcessor(1024, 1, 1);
     const mute = input.createGain();
     mute.gain.value = 0;
     processor.onaudioprocess = (audio) => {
       const samples = audio.inputBuffer.getChannelData(0);
-      let sum = 0;
-      for (let i = 0; i < samples.length; i++) sum += samples[i] * samples[i];
-      onMicLevelRef.current(Math.sqrt(sum / samples.length));
       if (mutedRef.current || socket.readyState !== WebSocket.OPEN) return;
       socket.send(JSON.stringify({ audio: encodePcmBase64(samples) }));
     };
-    source.connect(processor);
+    source.connect(inputAnalyserNode || processor);
+    inputAnalyserNode?.connect(processor);
     processor.connect(mute);
     mute.connect(input.destination);
     await readyPromise;
@@ -196,7 +243,7 @@ export function useGeminiLive(onEvent: (event: LiveEvent) => void, onMicLevel: (
 
   const setMuted = useCallback((muted: boolean) => { mutedRef.current = muted; }, []);
   const setLoud = useCallback((loud: boolean) => {
-    volumeRef.current = loud ? 1 : 0.55;
+    volumeRef.current = loud ? 0.82 : 0.5;
   }, []);
   return useMemo(() => ({ connect, disconnect, stopPlayback, setMuted, setLoud, connected }), [connect, disconnect, stopPlayback, setMuted, setLoud, connected]);
 }

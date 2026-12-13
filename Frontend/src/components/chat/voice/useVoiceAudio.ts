@@ -49,10 +49,9 @@ export function useVoiceAudio({
    * Playback volume. HONEST LIMIT: a web page cannot switch the phone's audio
    * ROUTE (loudspeaker vs earpiece) — no browser API exposes that. So the
    * Speaker button changes real playback GAIN between full and a quieter,
-   * earpiece-like level, and it is labelled that way in the UI. It is never
-   * shown as a route switch it cannot perform.
+   * A slightly reduced default leaves headroom for mobile speaker playback.
    */
-  const volumeRef = useRef(1);
+  const volumeRef = useRef(0.82);
 
   const stopWaveform = useCallback(() => {
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
@@ -190,9 +189,9 @@ export function useVoiceAudio({
     stopRef.current = null;
   }, []);
 
-  /** Speaker / earpiece-style gain. Takes effect on the CURRENT line too. */
+  /** Playback volume control. This does not switch the device's audio route. */
   const setLoud = useCallback((on: boolean): void => {
-    volumeRef.current = on ? 1 : 0.55;
+    volumeRef.current = on ? 0.82 : 0.5;
     if (audioRef.current) audioRef.current.volume = volumeRef.current;
   }, []);
 
