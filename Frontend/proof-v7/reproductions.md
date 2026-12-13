@@ -32,6 +32,7 @@ Observed source area: `ChatInput` and the chat page's post-answer action panel. 
 - Thread-continuity source now binds the session to `activeThreadId`, seeds recent thread messages as context, and appends call transcriptions to that thread. The call-start code no longer creates a `ভয়েস কল` thread.
 - Mobile call source now uses a compact overlay panel with a transparent full-screen hit-test layer; the chat page is not covered by an opaque background. The 360px preview was observed before the latest panel rewrite; updated authenticated screenshots remain blocked by the local login/database issue.
 - Call-entry wiring now hides both header pills from the layout state and the smart-input/tablet-navbar entries through a root `data-voice-call-open` selector. The tablet navbar's `/voice-call` new-tab link was replaced with the same-page call event.
+- The smart-input call icon now uses the existing solid SVG path (`fill="currentColor"`) at 17px, matching the send icon size; the outline-only Lucide phone was removed from that button.
 - Targeted ESLint and `npx tsc --noEmit` passed for the call-entry wiring. The live browser could not be re-authenticated after reload because local Prisma could not reach Azure PostgreSQL.
 
 ## Verification limitation
