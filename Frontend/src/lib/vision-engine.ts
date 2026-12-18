@@ -196,7 +196,9 @@ export async function callMultimodalVision(
 
   const base64Data = buffer.toString('base64');
   const cleanMime = mimeType || 'image/jpeg';
-  const deadline = Date.now() + 7000;
+  // Reasoning vision deployments (gpt-5-mini) routinely take 9-15s for a full
+  // prescription transcription, so give the primary provider a realistic budget.
+  const deadline = Date.now() + 30000;
   const hasBudget = () => Date.now() < deadline - 1000;
   const timeLeft = (maxMs: number) => Math.max(1200, Math.min(maxMs, deadline - Date.now()));
 
@@ -234,7 +236,7 @@ export async function callMultimodalVision(
             ]
           }
         ],
-        max_completion_tokens: 1800,
+        max_completion_tokens: 3500,
       };
 
       if (deployment.includes('gpt-5') || deployment.includes('o1') || deployment.includes('o3') || deployment.includes('o4')) {
@@ -250,7 +252,7 @@ export async function callMultimodalVision(
           'api-key': azureKey,
         },
         body: JSON.stringify(azurePayload),
-        signal: AbortSignal.timeout(timeLeft(5500)),
+        signal: AbortSignal.timeout(timeLeft(25000)),
       });
 
       if (res.ok) {

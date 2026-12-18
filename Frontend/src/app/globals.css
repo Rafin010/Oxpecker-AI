@@ -417,3 +417,56 @@
   background-color: #0284c7 !important;
   color: #ffffff !important;
 }
+
+/* =========================================
+   টেস্ট যাচাই — Print / PDF sheet
+   Screen: hidden. Print: only the grouped chosen list is visible.
+   ========================================= */
+.tj-print-sheet {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  html,
+  body {
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .tj-print-sheet,
+  .tj-print-sheet * {
+    visibility: visible !important;
+  }
+
+  .tj-print-sheet {
+    display: block !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  main,
+  main > div,
+  .h-screen {
+    position: static !important;
+    overflow: visible !important;
+    height: auto !important;
+    max-height: none !important;
+  }
+}

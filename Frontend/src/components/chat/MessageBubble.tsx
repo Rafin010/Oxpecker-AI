@@ -38,6 +38,7 @@ import { EmergencyAlert } from "./cards/EmergencyAlert";
 import { NutritionCard } from "./cards/NutritionCard";
 import { PrescriptionCard } from "./cards/PrescriptionCard";
 import { ReportCard } from "./cards/ReportCard";
+import { TestJachaiSummaryCard } from "@/components/test-jachai/TestJachaiSummaryCard";
 
 const MODE_ICONS: Record<string, any> = {
   "Analyze my symptoms": Stethoscope,
@@ -668,6 +669,7 @@ export function MessageBubble({
                     {block.type === "prescription" && <PrescriptionCard data={block.data} />}
                     {block.type === "nutrition" && <NutritionCard data={block.data} />}
                     {block.type === "report" && <ReportCard data={block.data} />}
+                    {block.type === "test_jachai_summary" && <TestJachaiSummaryCard data={block.data} />}
                   </div>
                 ))}
 

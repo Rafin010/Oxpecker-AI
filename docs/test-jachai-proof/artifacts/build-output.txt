@@ -1,0 +1,254 @@
+
+> oxpecker-app@0.1.0 build
+> prisma generate && next build
+
+Prisma schema loaded from prisma\schema.prisma
+
+✔ Generated Prisma Client (v5.22.0) to .\node_modules\@prisma\client in 375ms
+
+Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+
+Tip: Want to turn off tips and other hints? https://pris.ly/tip-4-nohints
+
+   ▲ Next.js 15.5.20
+   - Environments: .env.local
+   - Experiments (use with caution):
+     · cpus: 1
+     · optimizePackageImports
+     · staticGenerationMaxConcurrency: 1
+
+   Creating an optimized production build ...
+<w> [webpack.cache.PackFileCacheStrategy] Serializing big strings (107kiB) impacts deserialization performance (consider using Buffer instead and decode when needed)
+<w> [webpack.cache.PackFileCacheStrategy] Serializing big strings (258kiB) impacts deserialization performance (consider using Buffer instead and decode when needed)
+ ✓ Compiled successfully in 2.7min
+   Linting and checking validity of types ...
+
+./src/app/profile/page.tsx
+29:6  Warning: React Hook useEffect has a missing dependency: 'user'. Either include it or remove the dependency array.  react-hooks/exhaustive-deps
+
+info  - Need to disable some ESLint rules? Learn more here: https://nextjs.org/docs/app/api-reference/config/eslint#disabling-rules
+   Collecting page data ...
+ ⚠ Using edge runtime on a page currently disables static generation for that page
+   Generating static pages (0/156) ...
+   Generating static pages (39/156) 
+   Generating static pages (78/156) 
+   Generating static pages (117/156) 
+ ✓ Generating static pages (156/156)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                        Size  First Load JS
+┌ ○ /                                           31.5 kB         324 kB
+├ ○ /_not-found                                   355 B         103 kB
+├ ○ /about                                        851 B         231 kB
+├ ○ /admin                                        355 B         103 kB
+├ ○ /admin/ai-analytics                         4.45 kB         149 kB
+├ ○ /admin/ai-logs                              5.29 kB         150 kB
+├ ○ /admin/ai-providers                         3.17 kB         157 kB
+├ ○ /admin/dashboard                            97.3 kB         426 kB
+├ ○ /admin/data/bookings                        4.46 kB         226 kB
+├ ○ /admin/data/medicines                       6.23 kB         163 kB
+├ ○ /admin/health-cards                         1.08 kB         229 kB
+├ ○ /admin/profile                              5.56 kB         233 kB
+├ ○ /admin/settings                             4.35 kB         158 kB
+├ ○ /admin/users                                8.33 kB         162 kB
+├ ƒ /api/admin/telemetry                          355 B         103 kB
+├ ƒ /api/admin/users                              355 B         103 kB
+├ ƒ /api/ai/analyze-food                          355 B         103 kB
+├ ƒ /api/ai/analyze-image                         355 B         103 kB
+├ ƒ /api/ai/analyze-prescription                  355 B         103 kB
+├ ƒ /api/ai/analyze-report                        355 B         103 kB
+├ ƒ /api/ai/assemblyai-token                      355 B         103 kB
+├ ƒ /api/ai/chat                                  355 B         103 kB
+├ ƒ /api/ai/diagnose                              355 B         103 kB
+├ ƒ /api/ai/generate-title                        355 B         103 kB
+├ ƒ /api/ai/transcribe                            355 B         103 kB
+├ ƒ /api/ai/voice/booking                         355 B         103 kB
+├ ƒ /api/ai/voice/end                             355 B         103 kB
+├ ƒ /api/ai/voice/health                          355 B         103 kB
+├ ƒ /api/ai/voice/live-config                     355 B         103 kB
+├ ƒ /api/ai/voice/live-tool                       355 B         103 kB
+├ ƒ /api/ai/voice/session                         355 B         103 kB
+├ ƒ /api/ai/voice/speak                           355 B         103 kB
+├ ƒ /api/ai/voice/stream                          355 B         103 kB
+├ ƒ /api/ai/voice/transcribe                      355 B         103 kB
+├ ƒ /api/ai/voice/turn                            355 B         103 kB
+├ ƒ /api/appointments                             355 B         103 kB
+├ ƒ /api/auth/check-email                         355 B         103 kB
+├ ƒ /api/auth/oauth-check                         355 B         103 kB
+├ ƒ /api/auth/register                            355 B         103 kB
+├ ƒ /api/auth/session                             355 B         103 kB
+├ ƒ /api/automation                               355 B         103 kB
+├ ƒ /api/biometrics/face-match                    355 B         103 kB
+├ ƒ /api/biometrics/nid-extract                   355 B         103 kB
+├ ƒ /api/chat                                     355 B         103 kB
+├ ƒ /api/diagnostics/search                       355 B         103 kB
+├ ƒ /api/doctor/assistants                        355 B         103 kB
+├ ƒ /api/doctor/verify-bmdc                       355 B         103 kB
+├ ƒ /api/doctors/[id]                             355 B         103 kB
+├ ƒ /api/doctors/search                           355 B         103 kB
+├ ƒ /api/emergency/patient                        355 B         103 kB
+├ ƒ /api/emergency/search                         355 B         103 kB
+├ ƒ /api/emergency/visual-search                  355 B         103 kB
+├ ƒ /api/health                                   355 B         103 kB
+├ ƒ /api/healthpass/card                          355 B         103 kB
+├ ƒ /api/healthpass/sign                          355 B         103 kB
+├ ƒ /api/hospital/clinical                        355 B         103 kB
+├ ƒ /api/hospital/diagnostics/catalog             355 B         103 kB
+├ ƒ /api/hospital/diagnostics/orders              355 B         103 kB
+├ ƒ /api/hospital/diagnostics/reports             355 B         103 kB
+├ ƒ /api/hospital/hms                             355 B         103 kB
+├ ƒ /api/hospital/theme                           355 B         103 kB
+├ ƒ /api/hospitals/all                            355 B         103 kB
+├ ƒ /api/hospitals/search                         355 B         103 kB
+├ ƒ /api/integrations/keys                        355 B         103 kB
+├ ƒ /api/integrations/v1/import                   355 B         103 kB
+├ ƒ /api/integrations/v1/sync                     355 B         103 kB
+├ ƒ /api/location/autocomplete                    355 B         103 kB
+├ ƒ /api/location/reverse                         355 B         103 kB
+├ ƒ /api/medical-documents                        355 B         103 kB
+├ ƒ /api/medicines/[id]                           355 B         103 kB
+├ ƒ /api/medicines/all                            355 B         103 kB
+├ ƒ /api/medicines/search                         355 B         103 kB
+├ ƒ /api/medicines/translate                      355 B         103 kB
+├ ƒ /api/patient/360                              355 B         103 kB
+├ ƒ /api/patients                                 355 B         103 kB
+├ ƒ /api/prescriptions                            355 B         103 kB
+├ ƒ /api/prescriptions/intelligence               355 B         103 kB
+├ ƒ /api/profile                                  355 B         103 kB
+├ ƒ /api/profile/avatar                           355 B         103 kB
+├ ƒ /api/reports/analyze                          355 B         103 kB
+├ ƒ /api/saas/workspace                           355 B         103 kB
+├ ƒ /api/test-jachai/analyses                     355 B         103 kB
+├ ƒ /api/test-jachai/analyses/[id]                355 B         103 kB
+├ ƒ /api/test-jachai/analyses/[id]/save           355 B         103 kB
+├ ƒ /api/test-jachai/analyze                      355 B         103 kB
+├ ƒ /api/test-jachai/prices                       355 B         103 kB
+├ ○ /appointments                               10.2 kB         294 kB
+├ ○ /assistant                                  10.4 kB         237 kB
+├ ○ /assistant/appointments                     4.36 kB         107 kB
+├ ○ /assistant/notifications                    6.12 kB         186 kB
+├ ○ /assistant/patient-list                      2.7 kB         151 kB
+├ ƒ /assistant/patient-list/[id]                2.81 kB         166 kB
+├ ○ /assistant/patients                         8.16 kB         162 kB
+├ ƒ /assistant/patients/[id]                    7.13 kB         165 kB
+├ ○ /assistant/payments                         6.31 kB         109 kB
+├ ○ /assistant/prescriptions                    3.96 kB         107 kB
+├ ○ /assistant/queue                            4.16 kB         107 kB
+├ ○ /assistant/reports                          4.72 kB         121 kB
+├ ○ /assistant/schedule                         4.18 kB         113 kB
+├ ○ /assistant/settings                         9.66 kB         244 kB
+├ ○ /assistant/walk-in                          5.92 kB         160 kB
+├ ○ /auth/callback                              4.94 kB         226 kB
+├ ○ /business-model                               851 B         231 kB
+├ ○ /careers                                      851 B         231 kB
+├ ○ /chat                                         204 B         318 kB
+├ ƒ /chat/[sessionId]                             291 B         318 kB
+├ ○ /contact                                      851 B         231 kB
+├ ○ /dashboard                                  5.95 kB         180 kB
+├ ○ /demo                                        4.3 kB         152 kB
+├ ○ /disclaimer                                   851 B         231 kB
+├ ○ /docs                                         355 B         103 kB
+├ ● /docs/[...slug]                              5.2 kB         197 kB
+├   ├ /docs/1-getting-started/1-introduction
+├   ├ /docs/1-getting-started/2-business-model
+├   ├ /docs/2-architecture/1-system-overview
+├   └ [+7 more paths]
+├ ○ /doctor                                       355 B         103 kB
+├ ○ /doctor/dashboard                           16.7 kB         343 kB
+├ ○ /doctor/dashboard/appointments              7.63 kB         167 kB
+├ ○ /doctor/dashboard/health-pass               3.15 kB         231 kB
+├ ○ /doctor/dashboard/medicines                 3.61 kB         106 kB
+├ ○ /doctor/dashboard/messages                  3.98 kB         107 kB
+├ ○ /doctor/dashboard/patients                  11.2 kB         165 kB
+├ ○ /doctor/dashboard/prescription              3.31 kB         119 kB
+├ ○ /doctor/dashboard/prescription/new          43.6 kB         371 kB
+├ ○ /doctor/dashboard/prescriptions               355 B         103 kB
+├ ○ /doctor/dashboard/prescriptions/new           355 B         103 kB
+├ ○ /doctor/dashboard/profile                     355 B         103 kB
+├ ○ /doctor/dashboard/reports                   4.79 kB         108 kB
+├ ○ /doctor/profile                               355 B         103 kB
+├ ƒ /doctor/profile/[id]                          355 B         103 kB
+├ ○ /doctor/settings                            3.57 kB         184 kB
+├ ○ /doctor/settings/chambers                   4.25 kB         225 kB
+├ ○ /doctor/settings/education                  5.21 kB         226 kB
+├ ○ /doctor/settings/locations                  7.74 kB         226 kB
+├ ○ /doctor/settings/notifications              4.69 kB         181 kB
+├ ○ /doctor/settings/profile                       8 kB         236 kB
+├ ○ /doctor/settings/security                   5.04 kB         182 kB
+├ ○ /doctors                                    13.6 kB         188 kB
+├ ƒ /doctors/[id]                               12.9 kB         210 kB
+├ ƒ /doctors/[id]/book                          11.6 kB         247 kB
+├ ƒ /embed/book/[clinicSlug]                    5.66 kB         112 kB
+├ ○ /emergency-reader                           6.65 kB         134 kB
+├ ○ /faq                                        2.37 kB         233 kB
+├ ○ /health-card                                18.5 kB         298 kB
+├ ○ /hospital                                     355 B         103 kB
+├ ○ /hospital/dashboard                         10.8 kB         243 kB
+├ ○ /hospital/dashboard/appointments            7.33 kB         161 kB
+├ ○ /hospital/dashboard/beds                    14.9 kB         213 kB
+├ ƒ /hospital/dashboard/beds/[id]               9.57 kB         201 kB
+├ ○ /hospital/dashboard/beds/new                11.3 kB         203 kB
+├ ○ /hospital/dashboard/billing                 25.9 kB         219 kB
+├ ○ /hospital/dashboard/bookings                10.9 kB         200 kB
+├ ƒ /hospital/dashboard/bookings/[id]           10.7 kB         162 kB
+├ ○ /hospital/dashboard/diagnostics             8.92 kB         211 kB
+├ ○ /hospital/dashboard/doctors                 8.83 kB         196 kB
+├ ○ /hospital/dashboard/health-pass             3.23 kB         231 kB
+├ ○ /hospital/dashboard/integrations            13.2 kB         129 kB
+├ ○ /hospital/dashboard/inventory               7.33 kB         201 kB
+├ ○ /hospital/dashboard/patients                11.6 kB         255 kB
+├ ○ /hospital/dashboard/profile                 6.38 kB         271 kB
+├ ○ /hospital/dashboard/reports                 12.4 kB         252 kB
+├ ○ /hospital/dashboard/settings                11.5 kB         319 kB
+├ ○ /hospitals                                  4.53 kB         117 kB
+├ ƒ /hospitals/[id]                             8.59 kB         163 kB
+├ ƒ /hospitals/[id]/beds/[bedId]                5.77 kB         160 kB
+├ ○ /icon.png                                       0 B            0 B
+├ ○ /login                                      5.32 kB         236 kB
+├ ○ /manifest.webmanifest                         355 B         103 kB
+├ ○ /medicines                                    11 kB         408 kB
+├ ƒ /medicines/[id]                             15.5 kB         134 kB
+├ ○ /medicines/prescription-summary              1.3 kB         354 kB
+├ ○ /nutrition                                  13.6 kB         180 kB
+├ ○ /opengraph-image.png                            0 B            0 B
+├ ○ /patient                                      355 B         103 kB
+├ ○ /patient/profile                            12.5 kB         243 kB
+├ ○ /pitch                                        355 B         103 kB
+├ ○ /pitch-deck                                   355 B         103 kB
+├ ○ /pitchdeck                                  2.72 kB         106 kB
+├ ○ /press                                        851 B         231 kB
+├ ○ /privacy                                      851 B         231 kB
+├ ○ /profile                                    6.03 kB         289 kB
+├ ○ /refund                                       851 B         231 kB
+├ ○ /register                                   17.9 kB         249 kB
+├ ○ /register/step-1                              355 B         103 kB
+├ ○ /register/step-2                              355 B         103 kB
+├ ○ /register/step-3                              355 B         103 kB
+├ ○ /reports                                      202 B         275 kB
+├ ○ /reset-password                             6.43 kB         234 kB
+├ ○ /robots.txt                                   355 B         103 kB
+├ ○ /saved                                      3.02 kB         125 kB
+├ ƒ /scan/[cardId]                              11.3 kB         174 kB
+├ ○ /settings                                   16.5 kB         276 kB
+├ ○ /sitemap.xml                                  355 B         103 kB
+├ ○ /slide                                        355 B         103 kB
+├ ○ /slides                                       355 B         103 kB
+├ ○ /terms                                        851 B         231 kB
+├ ○ /test-jachai                                14.4 kB         121 kB
+├ ○ /tv-monitor                                 4.86 kB         149 kB
+├ ○ /voice-call                                   355 B         103 kB
+└ ƒ /voice-slip/[id]                            2.61 kB         105 kB
++ First Load JS shared by all                    103 kB
+  ├ chunks/1255-ab54a41c275880be.js               46 kB
+  ├ chunks/4bd1b696-100b9d70ed4e49c1.js         54.2 kB
+  └ other shared chunks (total)                 2.68 kB
+
+
+ƒ Middleware                                    35.8 kB
+
+○  (Static)   prerendered as static content
+●  (SSG)      prerendered as static HTML (uses generateStaticParams)
+ƒ  (Dynamic)  server-rendered on demand
+
+BUILD_EXIT=0

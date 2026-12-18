@@ -350,8 +350,55 @@ function ChatContent() {
       }
 
       const data = await response.json();
+
+      // টেস্ট যাচাই: build a compact test-priority summary card for prescription uploads.
+      let testJachaiBlock = "";
+      if (analysisType === "prescription") {
+        try {
+          const hasSavedDocument = typeof data.documentId === "string" && data.documentId && !data.documentId.startsWith("rx-");
+          const rawOcr = data.transcription?.rawOcrText;
+          const tjPayload = hasSavedDocument
+            ? { documentId: data.documentId, consent: true }
+            : typeof rawOcr === "string" && rawOcr.trim()
+              ? {
+                  rawText: rawOcr,
+                  medicines: Array.isArray(data.transcription?.medicines) ? data.transcription.medicines : [],
+                  consent: true,
+                }
+              : null;
+          if (tjPayload) {
+            const tjRes = await fetch("/api/test-jachai/analyze", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(tjPayload),
+            });
+            if (tjRes.ok) {
+              const tjJson = await tjRes.json().catch(() => null);
+              const tjAnalysis = tjJson?.success ? tjJson.data : null;
+              if (tjAnalysis && typeof tjAnalysis.id === "string") {
+                const counts = { must: 0, needed: 0, optional: 0, review: 0 };
+                for (const t of Array.isArray(tjAnalysis.tests) ? tjAnalysis.tests : []) {
+                  if (t && counts[t.priority as keyof typeof counts] !== undefined) {
+                    counts[t.priority as keyof typeof counts] += 1;
+                  }
+                }
+                const summary = {
+                  analysisId: tjAnalysis.id,
+                  total: Array.isArray(tjAnalysis.tests) ? tjAnalysis.tests.length : 0,
+                  counts,
+                  persisted: tjAnalysis.persisted !== false,
+                };
+                testJachaiBlock = `\n\n\`\`\`json:test_jachai_summary\n${JSON.stringify(summary)}\n\`\`\``;
+              }
+            }
+          }
+        } catch {
+          // Test-priority summary is additive; prescription analysis result still stands.
+        }
+      }
+
       const analysisContent = analysisType === "prescription"
-        ? `${data.analysis || 'Transcription could not be completed.'}\n\nOriginal image and editable transcription: [My Reports](/reports). OCR text is removed from local chat history; the saved account record remains available there until you delete it.`
+        ? `${data.analysis || 'Transcription could not be completed.'}\n\nOriginal image and editable transcription: [My Reports](/reports). OCR text is removed from local chat history; the saved account record remains available there until you delete it.${testJachaiBlock}`
         : data.analysis || 'Analysis could not be completed.';
       parseStructuredBlocks(analysisContent);
 

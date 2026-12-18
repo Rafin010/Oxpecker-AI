@@ -1,13 +1,16 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
+import Link from "next/link";
 import {
   CreditCard, Download, Share2, RefreshCw, Loader2,
   Shield, QrCode, Eye, ChevronDown, Stethoscope,
   Pill, Calendar, AlertTriangle, CheckCircle2,
   MapPin, Compass, FlipHorizontal, Sparkles, Phone,
-  FileText, X, Printer, Activity, HeartPulse,
+  FileText, X, Printer, Activity, HeartPulse, ClipboardCheck, ArrowRight,
 } from "lucide-react";
+import type { TestJachaiAnalysis } from "@/lib/test-jachai/types";
+import { countByPriority, formatDateBn, toBnDigits } from "@/lib/test-jachai/format";
 import { motion, AnimatePresence } from "framer-motion";
 import { toPng, toJpeg } from "html-to-image";
 import { useAuth } from "@/context/AuthContext";
@@ -40,7 +43,9 @@ export default function HealthCardPage() {
   const [showVerification, setShowVerification] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [isFlipped, setIsFlipped] = useState(false);
-  const [activeTab, setActiveTab] = useState<"card" | "history" | "medications">("card");
+  const [activeTab, setActiveTab] = useState<"card" | "history" | "medications" | "tests">("card");
+  const [savedTestAnalyses, setSavedTestAnalyses] = useState<TestJachaiAnalysis[]>([]);
+  const [testAnalysesLoading, setTestAnalysesLoading] = useState(false);
   const [isLocating, setIsLocating] = useState(false);
   const [showDistrictPicker, setShowDistrictPicker] = useState(false);
 
@@ -90,6 +95,35 @@ export default function HealthCardPage() {
       }
     }
     load();
+  }, [user]);
+
+  // Load saved টেস্ট যাচাই results (entry point 3: reopen from Health ID)
+  useEffect(() => {
+    if (!user) {
+      setSavedTestAnalyses([]);
+      return;
+    }
+    let cancelled = false;
+    setTestAnalysesLoading(true);
+    fetch("/api/test-jachai/analyses?saved=1&limit=20", {
+      credentials: "include",
+      cache: "no-store",
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (cancelled) return;
+        const list = json?.data?.analyses;
+        setSavedTestAnalyses(Array.isArray(list) ? list : []);
+      })
+      .catch(() => {
+        if (!cancelled) setSavedTestAnalyses([]);
+      })
+      .finally(() => {
+        if (!cancelled) setTestAnalysesLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [user]);
 
   useEffect(() => {
@@ -450,11 +484,12 @@ export default function HealthCardPage() {
       {card && !showVerification && (
         <>
           {/* Minimalist Single-Line Tab Navigation */}
-          <div className="grid grid-cols-3 w-full max-w-xl mx-auto p-1 bg-slate-100 rounded-[12px] mb-8">
+          <div className="grid grid-cols-2 sm:grid-cols-4 w-full max-w-xl mx-auto p-1 bg-slate-100 rounded-[12px] mb-8">
             {[
               { key: "card" as const, label: "Digital Card", icon: CreditCard },
               { key: "history" as const, label: "Visit History", icon: Calendar },
               { key: "medications" as const, label: "Active Medications", icon: Pill },
+              { key: "tests" as const, label: "টেস্ট যাচাই", icon: ClipboardCheck },
             ].map(({ key, label, icon: Icon }) => (
               <button
                 key={key}
@@ -909,6 +944,104 @@ export default function HealthCardPage() {
                       )}
                     </div>
                   ))
+                )}
+              </motion.div>
+            )}
+
+            {/* 4. Saved টেস্ট যাচাই results */}
+            {activeTab === "tests" && (
+              <motion.div
+                key="tests"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.2 }}
+                className="space-y-4"
+                data-testid="health-tests-tab"
+              >
+                <div className="flex items-center justify-between pb-3 border-b border-slate-200/80">
+                  <div>
+                    <h3 className="text-base font-semibold text-slate-900 tracking-tight">
+                      টেস্ট যাচাই — Saved Test Lists
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Prescription test lists you saved to your Health ID. Open one to see the same grouped list again.
+                    </p>
+                  </div>
+                  <span className="text-xs font-medium text-slate-600 bg-slate-100 px-2.5 py-1 rounded-[6px] tabular-nums shrink-0">
+                    {savedTestAnalyses.length} Saved
+                  </span>
+                </div>
+
+                {testAnalysesLoading ? (
+                  <div className="flex items-center justify-center gap-2 py-12 text-sm text-slate-500">
+                    <Loader2 size={16} className="animate-spin" />
+                    <span>Loading saved test lists…</span>
+                  </div>
+                ) : savedTestAnalyses.length === 0 ? (
+                  <div className="text-center py-16 text-slate-400 bg-white border border-slate-200/80 rounded-xl p-8">
+                    <ClipboardCheck size={36} className="mx-auto mb-3 opacity-30 text-slate-500" />
+                    <p className="font-semibold text-slate-700 text-sm">
+                      এখনো কোনো টেস্টের তালিকা সেভ করা হয়নি
+                    </p>
+                    <p className="text-xs text-slate-400 mt-1">
+                      প্রেসক্রিপশন স্ক্যান করে তালিকা তৈরি করুন, তারপর &ldquo;Save to Health ID&rdquo; চাপুন।
+                    </p>
+                    <Link
+                      href="/test-jachai"
+                      className="inline-flex items-center gap-1.5 mt-4 px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition-colors min-h-[44px]"
+                    >
+                      <ClipboardCheck size={15} />
+                      <span>টেস্ট যাচাই খুলুন</span>
+                    </Link>
+                  </div>
+                ) : (
+                  savedTestAnalyses.map((analysis) => {
+                    const counts = countByPriority(analysis.tests.map((t) => t.priority));
+                    const includedCount = Array.isArray(analysis.includedTestIds)
+                      ? analysis.includedTestIds.length
+                      : counts.must + counts.needed;
+                    return (
+                      <Link
+                        key={analysis.id}
+                        href={`/test-jachai?id=${encodeURIComponent(analysis.id)}`}
+                        data-testid={`health-test-analysis-${analysis.id}`}
+                        className="block bg-white border border-slate-200/80 hover:border-slate-300/90 rounded-xl p-4 sm:p-5 transition-colors"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-start gap-3.5 min-w-0">
+                            <div className="w-10 h-10 rounded-[10px] bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+                              <ClipboardCheck size={19} />
+                            </div>
+                            <div className="min-w-0">
+                              <h4 className="font-semibold text-slate-900 text-[15px]">
+                                {toBnDigits(analysis.tests.length)}টি টেস্টের তালিকা
+                              </h4>
+                              <p className="text-xs text-slate-500 mt-0.5">
+                                {formatDateBn(analysis.createdAt)}
+                                {analysis.chiefComplaint ? ` · ${analysis.chiefComplaint}` : ""}
+                              </p>
+                              <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                                <span className="text-[11px] font-medium text-red-800 bg-red-50 border border-red-200 px-2 py-0.5 rounded-[6px]">
+                                  করতেই হবে {toBnDigits(counts.must)}
+                                </span>
+                                <span className="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-[6px]">
+                                  দরকার আছে {toBnDigits(counts.needed)}
+                                </span>
+                                <span className="text-[11px] font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded-[6px]">
+                                  তালিকায় আছে {toBnDigits(includedCount)}টি
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 shrink-0 mt-1">
+                            <span>খুলুন</span>
+                            <ArrowRight size={14} />
+                          </span>
+                        </div>
+                      </Link>
+                    );
+                  })
                 )}
               </motion.div>
             )}

@@ -7,7 +7,7 @@ from sqlalchemy import Boolean, DateTime, String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 
-from app.core.database import Base
+from app.models.base import Base
 
 
 class User(Base):
@@ -38,6 +38,11 @@ class User(Base):
     hospital_profile = relationship("HospitalProfile", back_populates="user", uselist=False, cascade="all, delete-orphan")
     health_pass_card = relationship("HealthPassCard", back_populates="user", uselist=False, cascade="all, delete-orphan")
     biometric = relationship("PatientBiometric", back_populates="user", uselist=False, cascade="all, delete-orphan")
+    sessions = relationship("Session", back_populates="user", cascade="all, delete-orphan")
+    audit_logs = relationship("AuditLog", back_populates="user")
+    email_verification_tokens = relationship("EmailVerificationToken", back_populates="user", cascade="all, delete-orphan")
+    notifications = relationship("Notification", back_populates="user", cascade="all, delete-orphan")
+    password_reset_tokens = relationship("PasswordReset", back_populates="user", cascade="all, delete-orphan")
 
     def __repr__(self) -> str:
         return f"<User(id={self.id}, email={self.email}, role={self.role})>"

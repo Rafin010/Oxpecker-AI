@@ -1,0 +1,33 @@
+...........................................                              [100%]
+============================== warnings summary ===============================
+C:\Users\Rafin\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\formparsers.py:12
+  C:\Users\Rafin\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\formparsers.py:12: PendingDeprecationWarning: Please use `import python_multipart` instead.
+    import multipart
+
+C:\Users\Rafin\AppData\Local\Programs\Python\Python313\Lib\site-packages\pydantic\_internal\_config.py:295
+  C:\Users\Rafin\AppData\Local\Programs\Python\Python313\Lib\site-packages\pydantic\_internal\_config.py:295: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.10/migration/
+    warnings.warn(DEPRECATION_MESSAGE, DeprecationWarning)
+
+app\schemas\test_priority.py:41
+  E:\Oxpecker-AI-main\Oxpecker-AI-main\Backend\app\schemas\test_priority.py:41: PytestCollectionWarning: cannot collect test class 'TestAnalyzeRequest' because it has a __init__ constructor (from: app/api/v1/test_priority.py)
+    class TestAnalyzeRequest(BaseModel):
+
+app\schemas\test_priority.py:41
+  E:\Oxpecker-AI-main\Oxpecker-AI-main\Backend\app\schemas\test_priority.py:41: PytestCollectionWarning: cannot collect test class 'TestAnalyzeRequest' because it has a __init__ constructor (from: app/schemas/test_priority.py)
+    class TestAnalyzeRequest(BaseModel):
+
+app\schemas\test_priority.py:70
+  E:\Oxpecker-AI-main\Oxpecker-AI-main\Backend\app\schemas\test_priority.py:70: PytestCollectionWarning: cannot collect test class 'TestPriorityResultSchema' because it has a __init__ constructor (from: app/schemas/test_priority.py)
+    class TestPriorityResultSchema(BaseModel):
+
+app\schemas\test_priority.py:41
+  E:\Oxpecker-AI-main\Oxpecker-AI-main\Backend\app\schemas\test_priority.py:41: PytestCollectionWarning: cannot collect test class 'TestAnalyzeRequest' because it has a __init__ constructor (from: tests/test_test_priority.py)
+    class TestAnalyzeRequest(BaseModel):
+
+app\schemas\test_priority.py:70
+  E:\Oxpecker-AI-main\Oxpecker-AI-main\Backend\app\schemas\test_priority.py:70: PytestCollectionWarning: cannot collect test class 'TestPriorityResultSchema' because it has a __init__ constructor (from: tests/test_test_priority.py)
+    class TestPriorityResultSchema(BaseModel):
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+43 passed, 7 warnings in 3.78s
+PYTEST_EXIT=0

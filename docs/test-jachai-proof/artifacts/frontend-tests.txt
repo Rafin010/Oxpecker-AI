@@ -1,0 +1,19 @@
+  RESULTS: 69 PASSED, 0 FAILED
+Production Hardening Suite: 7 passed, 0 failed
+Hub Integration Suite: 7 passed, 0 failed
+Neurapex + B2B SaaS Suite: 7 passed, 0 failed
+Doctor-Assistant Pairing Suite: 3 passed, 0 failed
+Total: 11 passed, 0 failed
+Call sound tests: 8 passed, 0 failed
+Voice language tests: 56 passed, 0 failed
+Emergency detector tests: 19 passed, 0 failed
+[Oxpecker Voice] code=TTS_PROVIDER_FAILED provider=gemini voice=Kore reason=Gemini TTS failed: 500
+[Oxpecker Voice] code=TTS_PROVIDER_FAILED provider=gemini voice=Kore reason=Gemini TTS: rate limited (429) on all models (gemini-3.8-flash-tts, gemini-2.5-flash-preview-tts)
+[Oxpecker Voice] code=TTS_PROVIDER_FAILED provider=gemini voice=Kore reason=Gemini TTS: rate limited (429) on all models (gemini-3.8-flash-tts, gemini-2.5-flash-preview-tts)
+[Oxpecker Voice] code=TTS_PROVIDER_FAILED provider=gemini voice=Kore reason=Gemini TTS: in rate-limit cooldown for another 10s
+[Oxpecker Voice] code=TTS_PROVIDER_FAILED provider=gemini voice=Kore reason=Gemini TTS failed: 500
+[Oxpecker Voice] code=TTS_PROVIDER_FAILED provider=azure voice=bn-BD-NabanitaNeural reason=Azure Speech TTS failed: 500
+[Oxpecker Voice] code=TTS_ALL_PROVIDERS_FAILED preferred=gemini
+Gemini TTS tests: 23 passed, 0 failed
+টেস্ট যাচাই core tests: 16 passed, 0 failed
+TEST_EXIT=0
