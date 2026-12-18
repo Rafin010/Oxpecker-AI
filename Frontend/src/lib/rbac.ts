@@ -58,6 +58,7 @@ export const ROLE_EXCLUSIVE_ROUTES: { prefix: string; allowedRoles: UserRole[] }
   { prefix: "/health-card",        allowedRoles: ["patient", "admin"] },
   { prefix: "/patient",            allowedRoles: ["patient", "admin"] },
   { prefix: "/reports",            allowedRoles: ["patient", "admin"] },
+  { prefix: "/test-jachai",        allowedRoles: ["patient", "admin"] },
   { prefix: "/saved",              allowedRoles: ["patient", "admin"] },
 ];
 

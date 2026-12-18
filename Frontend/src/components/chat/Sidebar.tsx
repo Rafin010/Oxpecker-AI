@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { Search, Plus, MessageSquare, History, Settings, User, MoreHorizontal, LogOut, Stethoscope, Building2, Pill, Apple, FileText, Calendar, Bookmark, Cpu, BarChart3, ScrollText, Trash2, X as XIcon } from "lucide-react";
+import { Search, Plus, MessageSquare, History, Settings, User, MoreHorizontal, LogOut, Stethoscope, Building2, Pill, Apple, FileText, Calendar, Bookmark, Cpu, BarChart3, ScrollText, Trash2, ClipboardCheck, X as XIcon } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useChatHistory } from "@/context/ChatHistoryContext";
 import { useMemo } from "react";
@@ -18,6 +18,7 @@ export function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
     { icon: Stethoscope, label: "Doctors", href: "/doctors" },
     { icon: Building2, label: "Hospitals", href: "/hospitals" },
     { icon: Pill, label: "Medicines", href: "/medicines" },
+    { icon: ClipboardCheck, label: "Test Jachai", href: "/test-jachai" },
     { icon: Apple, label: "Nutrition", href: "/nutrition" },
     { icon: FileText, label: "Reports", href: "/reports" },
     { icon: Calendar, label: "Appointments", href: "/appointments" },

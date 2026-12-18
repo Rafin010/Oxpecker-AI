@@ -1,0 +1,145 @@
+{
+  "notes": {
+    "analyzeStatus": 200,
+    "summaryStrip": "মোট টেস্ট ১১ করতেই হবে ৩ দরকার আছে ৪ না করলেও চলবে ৩ যাচাই দরকার ১",
+    "groups": {
+      "must": 3,
+      "needed": 4,
+      "optional": 3,
+      "review": 1
+    },
+    "disclaimerText": "এই তালিকা শুধু বোঝার জন্য। কোন টেস্ট করবেন বা বাদ দেবেন, সেই সিদ্ধান্ত সবসময় আপনার ডাক্তারের।",
+    "toggled": [
+      {
+        "nameEn": "Lipid Profile",
+        "priority": "optional",
+        "costRangeBdt": [
+          1000,
+          1400
+        ]
+      },
+      {
+        "nameEn": "Vitamin D (25-OH)",
+        "priority": "optional",
+        "costRangeBdt": [
+          2100,
+          2700
+        ]
+      }
+    ],
+    "calculator": {
+      "before": {
+        "selected": "প্রায় ৳২,৯৫০–৩,৮৫০",
+        "savings": "প্রায় ৳৪,৫০০–৫,৯০০",
+        "bar": "দামের হিসাব সব টেস্ট করলে: প্রায় ৳৭,৪৫০–৯,৭৫০ এখনকার তালিকায়: প্রায় ৳২,৯৫০–৩,৮৫০ আপনার সাশ্রয়: প্রায় ৳৪,৫০০–৫,৯০০ দাম জানা নেই এমন টেস্ট মোটের সাথে যোগ করা হয়নি। (৩টি) দাম আনুমানিক, জায়গা অনুযায়ী বদলাতে পারে।"
+      },
+      "after": {
+        "selected": "প্রায় ৳৬,০৫০–৭,৯৫০",
+        "savings": "প্রায় ৳১,৪০০–১,৮০০",
+        "bar": "দামের হিসাব সব টেস্ট করলে: প্রায় ৳৭,৪৫০–৯,৭৫০ এখনকার তালিকায়: প্রায় ৳৬,০৫০–৭,৯৫০ আপনার সাশ্রয়: প্রায় ৳১,৪০০–১,৮০০ দাম জানা নেই এমন টেস্ট মোটের সাথে যোগ করা হয়নি। (৩টি) দাম আনুমানিক, জায়গা অনুযায়ী বদলাতে পারে।"
+      },
+      "includedBefore": [
+        "test-1",
+        "test-2",
+        "test-3",
+        "test-4",
+        "test-5",
+        "test-7",
+        "test-8"
+      ],
+      "includedAfter": [
+        "test-1",
+        "test-2",
+        "test-5",
+        "test-3",
+        "test-4",
+        "test-7",
+        "test-8",
+        "test-6",
+        "test-10"
+      ]
+    },
+    "mustWarningText": "এটি জরুরি টেস্ট। বাদ দেওয়ার আগে ডাক্তারের সাথে কথা বলুন। বাদ দিন রাখুন",
+    "responsive": {
+      "checks": [
+        {
+          "width": 320,
+          "innerWidth": 320,
+          "docScrollWidth": 320,
+          "bodyScrollWidth": 320,
+          "overflowX": false
+        },
+        {
+          "width": 360,
+          "innerWidth": 360,
+          "docScrollWidth": 360,
+          "bodyScrollWidth": 360,
+          "overflowX": false
+        },
+        {
+          "width": 390,
+          "innerWidth": 390,
+          "docScrollWidth": 390,
+          "bodyScrollWidth": 390,
+          "overflowX": false
+        },
+        {
+          "width": 768,
+          "innerWidth": 768,
+          "docScrollWidth": 768,
+          "bodyScrollWidth": 768,
+          "overflowX": false
+        },
+        {
+          "width": 1440,
+          "innerWidth": 1440,
+          "docScrollWidth": 1440,
+          "bodyScrollWidth": 1440,
+          "overflowX": false
+        }
+      ],
+      "targets": [
+        {
+          "w": 44,
+          "h": 44
+        },
+        {
+          "w": 44,
+          "h": 44
+        },
+        {
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "buttons": [
+        {
+          "id": "save-health-id",
+          "h": 44,
+          "w": 185
+        },
+        {
+          "id": "print-pdf",
+          "h": 44,
+          "w": 120
+        },
+        {
+          "id": "share-summary",
+          "h": 44,
+          "w": 91
+        },
+        {
+          "id": "scan-another",
+          "h": 44,
+          "w": 113
+        }
+      ]
+    },
+    "errorText": "বিশ্লেষণ করা যায়নি ফাইলটি ঠিকমতো পড়া যাচ্ছে না — ফাইলটি নষ্ট হতে পারে। অন্য একটি স্পষ্ট ছবি বা PDF আপলোড করুন। আবার চেষ্টা করুন নতুন প্রেসক্রিপশন",
+    "rawTextInputFontSize": "16px",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 415 (Unsupported Media Type)"
+    ]
+  },
+  "failures": []
+}

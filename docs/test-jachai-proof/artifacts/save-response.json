@@ -1,0 +1,184 @@
+{
+  "success": true,
+  "data": {
+    "id": "rxtest-cff4e7cf8bf64340",
+    "prescriptionId": "rxtest-cff4e7cf8bf64340",
+    "patientId": "usr-pat-01",
+    "tests": [
+      {
+        "id": "test-1",
+        "nameBn": "রক্তের সম্পূর্ণ গণনা পরীক্ষা",
+        "nameEn": "Complete Blood Count (CBC)",
+        "priority": "must",
+        "reasonBn": "সংক্রমণ, রক্তাল্পতা বা জ্বরের কারণ বোঝার জন্য মৌলিক পরীক্ষা",
+        "confidence": 0.9,
+        "costSource": "Oxpecker hospital-diagnostics catalog (LOCAL PROOF FIXTURE - not a clinical price list)",
+        "sourceText": "CBC",
+        "costRangeBdt": [
+          400,
+          500
+        ]
+      },
+      {
+        "id": "test-2",
+        "nameBn": "ডেঙ্গু এনএস১ অ্যান্টিজেন পরীক্ষা",
+        "nameEn": "Dengue NS1 Antigen",
+        "priority": "must",
+        "reasonBn": "জ্বরের শুরুতেই ডেঙ্গু সংক্রমণ নিশ্চিত করার জন্য জরুরি",
+        "confidence": 0.9,
+        "costSource": null,
+        "sourceText": "Dengue NS1 Antigen",
+        "costRangeBdt": null
+      },
+      {
+        "id": "test-3",
+        "nameBn": "বুকের এক্স-রে",
+        "nameEn": "Chest X-Ray (CXR P/A)",
+        "priority": "needed",
+        "reasonBn": "ফুসফুসের সংক্রমণ, কাশি বা শ্বাসকষ্টের কারণ নির্ণয়ের জন্য",
+        "confidence": 0.9,
+        "costSource": null,
+        "sourceText": "Chest X-Ray (CXR P/A)",
+        "costRangeBdt": null
+      },
+      {
+        "id": "test-4",
+        "nameBn": "৩ মাসের গড় রক্তের শর্করা",
+        "nameEn": "HbA1c",
+        "priority": "needed",
+        "reasonBn": "গত তিন মাসের ডায়াবেটিস নিয়ন্ত্রণের মাত্রা দেখার জন্য",
+        "confidence": 0.9,
+        "costSource": "Oxpecker hospital-diagnostics catalog (LOCAL PROOF FIXTURE - not a clinical price list)",
+        "sourceText": "HbA1c",
+        "costRangeBdt": [
+          850,
+          1050
+        ]
+      },
+      {
+        "id": "test-5",
+        "nameBn": "খালি পেটে রক্তের শর্করা",
+        "nameEn": "Fasting Blood Sugar (FBS)",
+        "priority": "must",
+        "reasonBn": "তাৎক্ষণিক রক্তে শর্করার পরিমাণ নির্ণয়ের জন্য",
+        "confidence": 0.9,
+        "costSource": "Oxpecker hospital-diagnostics catalog (LOCAL PROOF FIXTURE - not a clinical price list)",
+        "sourceText": "Fasting Blood Sugar (FBS)",
+        "costRangeBdt": [
+          200,
+          300
+        ]
+      },
+      {
+        "id": "test-6",
+        "nameBn": "রক্তের চর্বি (কোলেস্টেরল) পরীক্ষা",
+        "nameEn": "Lipid Profile",
+        "priority": "optional",
+        "reasonBn": "দীর্ঘমেয়াদী হৃদরোগ ও চর্বির ঝুঁকি মূল্যায়নের সহায়ক পরীক্ষা",
+        "confidence": 0.9,
+        "costSource": "Oxpecker hospital-diagnostics catalog (LOCAL PROOF FIXTURE - not a clinical price list)",
+        "sourceText": "Lipid Profile",
+        "costRangeBdt": [
+          1000,
+          1400
+        ]
+      },
+      {
+        "id": "test-7",
+        "nameBn": "সিরাম ক্রিয়েটিনিন (কিডনি ফাংশন)",
+        "nameEn": "Serum Creatinine",
+        "priority": "needed",
+        "reasonBn": "ওষুধ ও শরীরের স্বাভাবিক কার্যকারিতার জন্য কিডনির অবস্থা দেখতে",
+        "confidence": 0.9,
+        "costSource": "Oxpecker hospital-diagnostics catalog (LOCAL PROOF FIXTURE - not a clinical price list)",
+        "sourceText": "Serum Creatinine",
+        "costRangeBdt": [
+          1250,
+          1650
+        ]
+      },
+      {
+        "id": "test-8",
+        "nameBn": "প্রস্রাবের সাধারণ পরীক্ষা",
+        "nameEn": "Urine Routine Examination (Urine R/E)",
+        "priority": "needed",
+        "reasonBn": "প্রস্রাবের সংক্রমণ বা কিডনির প্রাথমিক সমস্যা বুঝতে",
+        "confidence": 0.9,
+        "costSource": "Oxpecker hospital-diagnostics catalog (LOCAL PROOF FIXTURE - not a clinical price list)",
+        "sourceText": "Urine R/M/E",
+        "costRangeBdt": [
+          250,
+          350
+        ]
+      },
+      {
+        "id": "test-9",
+        "nameBn": "থাইরয়েড হরমোন পরীক্ষা",
+        "nameEn": "TSH / Thyroid Profile",
+        "priority": "optional",
+        "reasonBn": "থাইরয়েড হরমোনের ভারসাম্য পরীক্ষা করার সহায়ক টেস্ট",
+        "confidence": 0.9,
+        "costSource": "Oxpecker hospital-diagnostics catalog (LOCAL PROOF FIXTURE - not a clinical price list)",
+        "sourceText": "TSH",
+        "costRangeBdt": [
+          1400,
+          1800
+        ]
+      },
+      {
+        "id": "test-10",
+        "nameBn": "ভিটামিন ডি মাত্রা পরীক্ষা",
+        "nameEn": "Vitamin D (25-OH)",
+        "priority": "optional",
+        "reasonBn": "হাড় ও ভিটামিনের ঘাটতি আছে কি না তা পরে দেখে নেওয়া যায়",
+        "confidence": 0.9,
+        "costSource": "Oxpecker hospital-diagnostics catalog (LOCAL PROOF FIXTURE - not a clinical price list)",
+        "sourceText": "Vitamin D (25-OH)",
+        "costRangeBdt": [
+          2100,
+          2700
+        ]
+      },
+      {
+        "id": "test-11",
+        "nameBn": "নিশ্চিত নই",
+        "nameEn": "Serum Ferritin",
+        "priority": "review",
+        "reasonBn": "এই পরীক্ষাটির প্রয়োজনীয়তা সম্পর্কে নিশ্চিত নই — এই টেস্টটি নিয়ে ডাক্তারের সাথে একবার কথা বলে নিন।",
+        "confidence": 0.9,
+        "costSource": null,
+        "sourceText": "Serum Ferritin",
+        "costRangeBdt": null
+      }
+    ],
+    "medicines": [],
+    "disclaimerBn": "এই তালিকা শুধু বোঝার জন্য। কোন টেস্ট করবেন বা বাদ দেবেন, সেই সিদ্ধান্ত সবসময় আপনার ডাক্তারের।",
+    "createdAt": "2026-12-18T17:48:36.907Z",
+    "chiefComplaint": "Fever and cough for 3 days, known diabetes, generalized fatigue.",
+    "diagnosis": "Acute upper respiratory tract infection",
+    "patientAge": null,
+    "patientSex": null,
+    "emergencyFlag": false,
+    "emergencyMessageBn": null,
+    "savedToHealthId": true,
+    "healthPassCardId": "e62dfa54-0453-4a2a-ae2f-c714571928b9",
+    "includedTestIds": [
+      "test-1",
+      "test-2",
+      "test-3",
+      "test-4",
+      "test-5",
+      "test-7",
+      "test-8",
+      "test-6",
+      "test-10"
+    ],
+    "rawOcrText": "DHAKA CITY CLINIC & DIAGNOSTIC CENTRE\nHouse 12, Road 5, Dhanmondi, Dhaka-1205 · Reg. No. 4471\n\nDr. A. K. M. Shahidul Islam\nMBBS, FCPS (Medicine), MD (Cardiology)\nConsultant Physician & Cardiologist\n\nPatient: Md. Karim    Age: 46 Years    Sex: Male    Date: 18/12/2026\n\nCHIEF COMPLAINTS\nFever and cough for 3 days, known diabetes, generalized fatigue.\n\nDIAGNOSIS\nAcute upper respiratory tract infection\n\nRx\n• Tab. Napa 500 mg — 1+1+1 after meals for 5 days\n• Cap. Omeprazole 20 mg — 1+0+1 before meals for 5 days\n• Syp. Fexo 120 mg — 1 tsp at night for 5 days\n\nINVESTIGATIONS\n1. CBC\n2. Dengue NS1 Antigen\n3. Chest X-Ray (CXR P/A)\n4. HbA1c\n5. Fasting Blood Sugar (FBS)\n6. Lipid Profile\n7. Serum Creatinine\n8. Urine R/M/E\n9. TSH\n10. Vitamin D (25-OH)\n11. Serum Ferritin\n\nADVICE\nPlenty of fluids, complete rest, follow up after 1 week with reports.\n\nDoctor's Signature",
+    "imageQuality": {
+      "status": "clear",
+      "reasons": []
+    },
+    "provider": "Oxpecker-Vision(Azure-OpenAI-gpt-5-mini)",
+    "persisted": true
+  }
+}

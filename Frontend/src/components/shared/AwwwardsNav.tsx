@@ -7,7 +7,7 @@ import gsap from "gsap";
 import { 
   Menu, X, MessageSquare, Stethoscope, Building2, Pill, 
   Apple, FileText, CalendarDays, Bookmark, User, Settings, 
-  Activity, ShieldCheck, HeartPulse, ChevronRight 
+  Activity, ShieldCheck, HeartPulse, ChevronRight, ClipboardCheck 
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -45,6 +45,7 @@ const DEFAULT_COLUMNS: AwwwardsNavColumn[] = [
       { label: "60s Rx Prescription Builder", href: "/doctor/dashboard/prescription/new", icon: FileText, badge: "Rx" },
       { label: "AI Diagnostic Chat", href: "/chat", icon: MessageSquare, badge: "Live" },
       { label: "Prescription Scan", href: "/chat?mode=prescription", icon: FileText },
+      { label: "Test Jachai", href: "/test-jachai", icon: ClipboardCheck },
       { label: "Lab Report Analyzer", href: "/chat?mode=report", icon: Activity },
     ],
   },
