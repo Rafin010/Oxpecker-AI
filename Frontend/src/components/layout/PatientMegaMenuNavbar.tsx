@@ -58,11 +58,11 @@ export function PatientMegaMenuNavbar() {
   // Items moved inside More dropdown as requested by user
   const moreDropdownItems = [
     {
-      label: "টেস্ট যাচাই",
+      label: "Test Jachai",
       href: "/test-jachai",
       icon: ClipboardCheck,
       color: "bg-sky-100 text-sky-700",
-      desc: "প্রেসক্রিপশনের টেস্টের গুরুত্ব ও খরচ বুঝে নিন"
+      desc: "প্রেসক্রিপশনের টেস্ট ও খরচের হিসাব"
     },
     {
       label: "Hospitals & Beds",

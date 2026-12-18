@@ -20,7 +20,7 @@ export function TestJachaiPrintSheet({
   const mustExcluded = analysis.tests.some((t) => t.priority === "must" && !included.has(t.id));
 
   return (
-    <div className="tj-print-sheet" aria-hidden="true">
+    <div className="tj-print-sheet tj-font" aria-hidden="true">
       <div style={{ maxWidth: "760px", margin: "0 auto", color: "#0f172a", fontSize: "12px", lineHeight: 1.55 }}>
         <div style={{ borderBottom: "2px solid #0f172a", paddingBottom: "10px", marginBottom: "14px" }}>
           <h1 style={{ fontSize: "22px", fontWeight: 700, margin: 0 }}>টেস্ট যাচাই</h1>
@@ -69,7 +69,7 @@ export function TestJachaiPrintSheet({
                   <tr style={{ textAlign: "left", color: "#475569", fontSize: "10.5px" }}>
                     <th style={{ padding: "4px 6px", borderBottom: "1px solid #cbd5e1" }}>টেস্ট</th>
                     <th style={{ padding: "4px 6px", borderBottom: "1px solid #cbd5e1" }}>কেন দরকার হতে পারে</th>
-                    <th style={{ padding: "4px 6px", borderBottom: "1px solid #cbd5e1" }}>আভাস</th>
+                    <th style={{ padding: "4px 6px", borderBottom: "1px solid #cbd5e1" }}>নিশ্চিততা</th>
                     <th style={{ padding: "4px 6px", borderBottom: "1px solid #cbd5e1", textAlign: "right" }}>
                       আনুমানিক দাম
                     </th>
@@ -124,18 +124,14 @@ export function TestJachaiPrintSheet({
               <p style={{ margin: "2px 0", fontSize: "10.5px", color: "#475569" }}>{PRICE_FOOTNOTE_BN}</p>
             </>
           ) : (
-            <p style={{ margin: "2px 0" }}>
-              দাম জানা নেই — ডেটাবেসে এই টেস্টগুলোর যাচাইকৃত দাম নেই, তাই টাকার হিসাব দেখানো হয়নি।
-            </p>
+            <p style={{ margin: "2px 0" }}>দাম জানা নেই — তাই টাকার হিসাব দেখানো হয়নি।</p>
           )}
         </div>
 
         <div style={{ marginTop: "10px", border: "1px solid #475569", padding: "8px 10px" }}>
           <strong>দ্রষ্টব্য:</strong> {analysis.disclaimerBn}
         </div>
-        <p style={{ marginTop: "8px", fontSize: "10px", color: "#64748b" }}>
-          Oxpecker AI · টেস্ট যাচাই · এই প্রিন্টে কোনো ডাক্তারের নাম বা রোগ নির্ণয় করা হয়নি।
-        </p>
+        <p style={{ marginTop: "8px", fontSize: "10px", color: "#64748b" }}>Oxpecker AI · টেস্ট যাচাই</p>
       </div>
     </div>
   );

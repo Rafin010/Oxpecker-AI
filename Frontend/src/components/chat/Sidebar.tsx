@@ -18,7 +18,7 @@ export function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
     { icon: Stethoscope, label: "Doctors", href: "/doctors" },
     { icon: Building2, label: "Hospitals", href: "/hospitals" },
     { icon: Pill, label: "Medicines", href: "/medicines" },
-    { icon: ClipboardCheck, label: "টেস্ট যাচাই", href: "/test-jachai" },
+    { icon: ClipboardCheck, label: "Test Jachai", href: "/test-jachai" },
     { icon: Apple, label: "Nutrition", href: "/nutrition" },
     { icon: FileText, label: "Reports", href: "/reports" },
     { icon: Calendar, label: "Appointments", href: "/appointments" },

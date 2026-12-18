@@ -1,19 +1,582 @@
+
+> oxpecker-app@0.1.0 test
+> npx tsx src/lib/__tests__/rbac.test.ts && npx tsx src/lib/__tests__/prescription-intelligence.test.ts && npx tsx src/lib/__tests__/production-hardening.test.ts && npx tsx src/lib/__tests__/hub-integration.test.ts && npx tsx src/lib/__tests__/neurapex-saas.test.ts && npx tsx src/lib/__tests__/doctor-assistant-pairing.test.ts && npx tsx src/lib/__tests__/phase1-phase2-enterprise.test.ts && npx tsx src/lib/__tests__/call-sounds.test.ts && npx tsx src/lib/__tests__/voice-language.test.ts && npx tsx src/lib/__tests__/emergency-detector.test.ts && npx tsx src/lib/__tests__/gemini-tts.test.ts && npx tsx src/lib/__tests__/test-jachai.test.ts
+
+═══════════════════════════════════════════════════════════
+  RBAC VERIFICATION TEST MATRIX — Oxpecker AI
+═══════════════════════════════════════════════════════════
+
+── Route Authorization Tests ──────────────────────────────
+
+✅ [patient  ] /chat                     → ALLOWED (expected: ALLOWED) — Patient → own chat page
+✅ [patient  ] /dashboard                → ALLOWED (expected: ALLOWED) — Patient → own dashboard
+✅ [patient  ] /health-card              → ALLOWED (expected: ALLOWED) — Patient → own health card
+✅ [patient  ] /settings                 → ALLOWED (expected: ALLOWED) — Patient → shared settings
+✅ [patient  ] /doctors                  → ALLOWED (expected: ALLOWED) — Patient → public doctor directory
+✅ [patient  ] /doctors/dr-khan          → ALLOWED (expected: ALLOWED) — Patient → public doctor profile
+✅ [patient  ] /doctor/dashboard         → BLOCKED (expected: BLOCKED) — Patient → BLOCKED from doctor portal
+✅ [patient  ] /doctor/settings          → BLOCKED (expected: BLOCKED) — Patient → BLOCKED from doctor settings
+✅ [patient  ] /hospital/dashboard       → BLOCKED (expected: BLOCKED) — Patient → BLOCKED from hospital portal
+✅ [patient  ] /hospital                 → BLOCKED (expected: BLOCKED) — Patient → BLOCKED from /hospital (no trailing slash)
+✅ [patient  ] /assistant                → BLOCKED (expected: BLOCKED) — Patient → BLOCKED from assistant panel
+✅ [patient  ] /admin/dashboard          → BLOCKED (expected: BLOCKED) — Patient → BLOCKED from admin panel
+✅ [doctor   ] /doctor/dashboard         → ALLOWED (expected: ALLOWED) — Doctor → own dashboard
+✅ [doctor   ] /doctor/settings          → ALLOWED (expected: ALLOWED) — Doctor → own settings
+✅ [doctor   ] /doctors                  → ALLOWED (expected: ALLOWED) — Doctor → public doctor directory
+✅ [doctor   ] /settings                 → ALLOWED (expected: ALLOWED) — Doctor → shared settings
+✅ [doctor   ] /chat                     → BLOCKED (expected: BLOCKED) — Doctor → BLOCKED from patient chat
+✅ [doctor   ] /dashboard                → BLOCKED (expected: BLOCKED) — Doctor → BLOCKED from patient dashboard
+✅ [doctor   ] /health-card              → BLOCKED (expected: BLOCKED) — Doctor → BLOCKED from patient health card
+✅ [doctor   ] /hospital/dashboard       → BLOCKED (expected: BLOCKED) — Doctor → BLOCKED from hospital portal
+✅ [doctor   ] /admin/dashboard          → BLOCKED (expected: BLOCKED) — Doctor → BLOCKED from admin panel
+✅ [doctor   ] /assistant                → BLOCKED (expected: BLOCKED) — Doctor → BLOCKED from assistant panel
+✅ [hospital ] /hospital/dashboard       → ALLOWED (expected: ALLOWED) — Hospital → own dashboard
+✅ [hospital ] /hospital                 → ALLOWED (expected: ALLOWED) — Hospital → own root (no trailing slash)
+✅ [hospital ] /hospitals                → ALLOWED (expected: ALLOWED) — Hospital → public hospital directory
+✅ [hospital ] /settings                 → ALLOWED (expected: ALLOWED) — Hospital → shared settings
+✅ [hospital ] /chat                     → BLOCKED (expected: BLOCKED) — Hospital → BLOCKED from patient chat
+✅ [hospital ] /doctor/dashboard         → BLOCKED (expected: BLOCKED) — Hospital → BLOCKED from doctor portal
+✅ [hospital ] /admin/dashboard          → BLOCKED (expected: BLOCKED) — Hospital → BLOCKED from admin panel
+✅ [hospital ] /assistant                → BLOCKED (expected: BLOCKED) — Hospital → BLOCKED from assistant panel
+✅ [assistant] /assistant                → ALLOWED (expected: ALLOWED) — Assistant → own root
+✅ [assistant] /assistant/queue          → ALLOWED (expected: ALLOWED) — Assistant → queue
+✅ [assistant] /settings                 → ALLOWED (expected: ALLOWED) — Assistant → shared settings
+✅ [assistant] /doctor/dashboard         → BLOCKED (expected: BLOCKED) — Assistant → BLOCKED from doctor portal
+✅ [assistant] /hospital/dashboard       → BLOCKED (expected: BLOCKED) — Assistant → BLOCKED from hospital portal
+✅ [assistant] /admin/dashboard          → BLOCKED (expected: BLOCKED) — Assistant → BLOCKED from admin panel
+✅ [assistant] /chat                     → BLOCKED (expected: BLOCKED) — Assistant → BLOCKED from patient chat
+✅ [assistant] /health-card              → BLOCKED (expected: BLOCKED) — Assistant → BLOCKED from patient health card
+✅ [admin    ] /admin/dashboard          → ALLOWED (expected: ALLOWED) — Admin → own dashboard
+✅ [admin    ] /doctor/dashboard         → ALLOWED (expected: ALLOWED) — Admin → doctor portal (allowed)
+✅ [admin    ] /hospital/dashboard       → ALLOWED (expected: ALLOWED) — Admin → hospital portal (allowed)
+✅ [admin    ] /chat                     → ALLOWED (expected: ALLOWED) — Admin → patient chat (allowed)
+✅ [admin    ] /assistant                → ALLOWED (expected: ALLOWED) — Admin → assistant panel (allowed)
+✅ [patient  ] /doctor/                  → BLOCKED (expected: BLOCKED) — Patient → /doctor/ (trailing slash)
+✅ [patient  ] /hospital/                → BLOCKED (expected: BLOCKED) — Patient → /hospital/ (trailing slash)
+✅ [null     ] /chat                     → BLOCKED (expected: BLOCKED) — Null role → BLOCKED from everything
+✅ [null     ] /admin/dashboard          → BLOCKED (expected: BLOCKED) — Null role → BLOCKED from admin
+
+── Redirect Sanitizer Tests ─────────────────────────────
+
+✅ [patient  ] stored="null                     " → got="/dashboard" (expected: "/dashboard") — Patient, no stored URL → patient home
+✅ [patient  ] stored="/dashboard               " → got="/dashboard" (expected: "/dashboard") — Patient, stored /dashboard → /dashboard (own)
+✅ [patient  ] stored="/hospital/dashboard      " → got="/dashboard" (expected: "/dashboard") — Patient, stored /hospital/dashboard → DISCARDED → patient home
+✅ [patient  ] stored="/doctor/dashboard        " → got="/dashboard" (expected: "/dashboard") — Patient, stored /doctor/dashboard → DISCARDED → patient home
+✅ [patient  ] stored="/admin/dashboard         " → got="/dashboard" (expected: "/dashboard") — Patient, stored /admin → DISCARDED → patient home
+✅ [doctor   ] stored="/chat                    " → got="/doctor/dashboard" (expected: "/doctor/dashboard") — Doctor, stored /chat → DISCARDED → /doctor/dashboard
+✅ [doctor   ] stored="/doctor/patients         " → got="/doctor/patients" (expected: "/doctor/patients") — Doctor, stored /doctor/patients → allowed
+✅ [hospital ] stored="/doctor/dashboard        " → got="/hospital/dashboard" (expected: "/hospital/dashboard") — Hospital, stored /doctor/dashboard → DISCARDED → /hospital/dashboard
+✅ [assistant] stored="/hospital/dashboard      " → got="/assistant" (expected: "/assistant") — Assistant, stored /hospital → DISCARDED → /assistant
+✅ [assistant] stored="/assistant/queue         " → got="/assistant/queue" (expected: "/assistant/queue") — Assistant, stored /assistant/queue → allowed
+✅ [patient  ] stored="/login                   " → got="/dashboard" (expected: "/dashboard") — Patient, stored /login → DISCARDED (auth route) → patient home
+✅ [doctor   ] stored="/register                " → got="/doctor/dashboard" (expected: "/doctor/dashboard") — Doctor, stored /register → DISCARDED → /doctor/dashboard
+✅ [patient  ] stored="/doctors/dr-khan         " → got="/doctors/dr-khan" (expected: "/doctors/dr-khan") — Patient, stored /doctors/dr-khan → allowed (public)
+✅ [patient  ] stored="/settings                " → got="/dashboard" (expected: "/dashboard") — Patient, stored /settings → DISCARDED → patient home
+✅ [doctor   ] stored="/settings                " → got="/doctor/dashboard" (expected: "/doctor/dashboard") — Doctor, stored /settings → DISCARDED → /doctor/dashboard
+✅ [hospital ] stored="/settings                " → got="/hospital/dashboard" (expected: "/hospital/dashboard") — Hospital, stored /settings → DISCARDED → /hospital/dashboard
+✅ [assistant] stored="/settings                " → got="/assistant" (expected: "/assistant") — Assistant, stored /settings → DISCARDED → /assistant
+✅ [admin    ] stored="/settings                " → got="/admin/dashboard" (expected: "/admin/dashboard") — Admin, stored /settings → DISCARDED → /admin/dashboard
+✅ [admin    ] stored="/chat                    " → got="/admin/dashboard" (expected: "/admin/dashboard") — Admin, stored /chat → DISCARDED → /admin/dashboard
+✅ [admin    ] stored="/dashboard               " → got="/admin/dashboard" (expected: "/admin/dashboard") — Admin, stored /dashboard → DISCARDED → /admin/dashboard
+✅ [admin    ] stored="/admin/users             " → got="/admin/users" (expected: "/admin/users") — Admin, stored /admin/users → allowed (own portal)
+✅ [hospital ] stored="/hospital/dashboard/beds " → got="/hospital/dashboard/beds" (expected: "/hospital/dashboard/beds") — Hospital, stored /hospital/dashboard/beds → allowed (own portal)
+
+═══════════════════════════════════════════════════════════
   RESULTS: 69 PASSED, 0 FAILED
+═══════════════════════════════════════════════════════════
+
+🎯 ALL TESTS PASSED — ZERO ROLE POLLUTION CONFIRMED
+
+=== OXPECKER AI PRESCRIPTION INTELLIGENCE TEST SUITE (22/22 PASSED) ===
+[PASS] 1. Clear printed prescription extraction, matching & price calculation
+[PASS] 2. Handwritten prescription with low OCR confidence flagged for manual verification
+[PASS] 3. Bengali prescription extraction & digit/brand normalization
+[PASS] 4. Mixed Bengali-English prescription
+[PASS] 5. Low-quality unreadable image preserves empty state without inventing medicines
+[PASS] 6. Multi-page / multi-medicine prescription accurate aggregation
+[PASS] 7. File signature validation rejects invalid/spoofed files and accepts JPEG, PNG, WEBP, PDF
+[PASS] 8. Existing medicine in database returns EXACT_MATCH and verified DGDA price
+[PASS] 9. Non-existent medicine returns NOT_FOUND and never invents a record or price
+[PASS] 10. OCR spelling mistakes (Nappa, Secl0) resolved accurately with strength & form gates
+[PASS] 11. Similar brand names distinguished accurately without treating all Paracetamol as Napa
+[PASS] 12. Different strengths matched accurately; missing strength on multi-strength brand triggers NEEDS_MANUAL_VERIFICATION
+[PASS] 13. Dosage form differentiation (Syrup vs Tablet) & single-container liquid pricing
+[PASS] 14. Unpriced database medicine returns PRICE_UNAVAILABLE and never invents a price
+[PASS] 15. Exact integer paisa calculation prevents floating-point rounding drift
+[PASS] 16. Manual correction and explicit database ID selection overrides match
+[PASS] 17. Changing duration or explicit quantity recalculates line total and prescription summary
+[PASS] 18. Incomplete prescription calculation separates verified total from unpriced items
+[PASS] 19. AES-256-GCM medical document encryption and decryption roundtrip integrity
+[PASS] 20. Performance benchmark: 10-medicine prescription matched & priced in < 100ms
+[PASS] 21. Zero-Demo-Data: missing prescription date, doctor, and patient remain strictly null
+[PASS] 22. Multi-page PDF text stream extraction and medicine parsing
+✅ PASS: Clinical Safety: Pregnancy contraindication flags Statin & ARB as CONTRAINDICATED
+✅ PASS: Clinical Safety: Pediatric contraindication flags Aspirin & Ciprofloxacin (<16 yrs)
+✅ PASS: Clinical Safety: Renal impairment (CKD / low eGFR) flags Ketorolac & Metformin
+✅ PASS: Clinical Safety: Hepatic impairment flags Statin & Paracetamol
+✅ PASS: HealthPass QR: YUNET1 cryptographic signature roundtrip & tamper rejection
+✅ PASS: DGHS FHIR R4: Bundle contains valid Patient & MedicationStatement resources with ATC coding
+✅ PASS: Server Auth: HMAC-SHA256 session token sign/verify & RBAC 401/403 enforcement
+
 Production Hardening Suite: 7 passed, 0 failed
+✅ PASS: BMI Engine: classifies Underweight, Normal, Overweight, Obese & invalid inputs
+✅ PASS: BD Phone Normalizer: canonicalizes +880, 880, 10-digit, and 01x formats
+✅ PASS: MPI Deduplication: matches existing citizen by normalized phone & NID without duplication
+✅ PASS: Patient 360 Aggregation & HL7 FHIR R4 Bundle: unifies multi-hospital visits, Rx & labs
+✅ PASS: Tenant API Key Auth, 401 Rejection & Idempotency Deduplication
+✅ PASS: CSV Bulk Parser: decodes quoted commas and normalizes flexible headers
+✅ PASS: RBAC Public Route: /embed widget route is publicly accessible across roles
+
 Hub Integration Suite: 7 passed, 0 failed
+prisma:error 
+Invalid `prisma.patient.findFirst()` invocation in
+E:\Oxpecker-AI-main\Oxpecker-AI-main\Frontend\src\lib\patient-hub.ts:430:44
+
+  427 if (normEmail) orClauses.push({ email: normEmail });
+  428 if (input.nidNumber) orClauses.push({ nidNumber: input.nidNumber.trim() });
+  429 
+→ 430 const found = await prisma.patient.findFirst(
+error: Environment variable not found: DATABASE_URL.
+  -->  schema.prisma:15
+   | 
+14 |   provider = "postgresql"
+15 |   url      = env("DATABASE_URL")
+   | 
+
+Validation Error Count: 1
+prisma:error 
+Invalid `prisma.patient.findFirst()` invocation in
+E:\Oxpecker-AI-main\Oxpecker-AI-main\Frontend\src\lib\patient-hub.ts:430:44
+
+  427 if (normEmail) orClauses.push({ email: normEmail });
+  428 if (input.nidNumber) orClauses.push({ nidNumber: input.nidNumber.trim() });
+  429 
+→ 430 const found = await prisma.patient.findFirst(
+error: Environment variable not found: DATABASE_URL.
+  -->  schema.prisma:15
+   | 
+14 |   provider = "postgresql"
+15 |   url      = env("DATABASE_URL")
+   | 
+
+Validation Error Count: 1
+prisma:error 
+Invalid `prisma.patient.findFirst()` invocation in
+E:\Oxpecker-AI-main\Oxpecker-AI-main\Frontend\src\lib\patient-hub.ts:430:44
+
+  427 if (normEmail) orClauses.push({ email: normEmail });
+  428 if (input.nidNumber) orClauses.push({ nidNumber: input.nidNumber.trim() });
+  429 
+→ 430 const found = await prisma.patient.findFirst(
+error: Environment variable not found: DATABASE_URL.
+  -->  schema.prisma:15
+   | 
+14 |   provider = "postgresql"
+15 |   url      = env("DATABASE_URL")
+   | 
+
+Validation Error Count: 1
+prisma:error 
+Invalid `prisma.patient.findFirst()` invocation in
+E:\Oxpecker-AI-main\Oxpecker-AI-main\Frontend\src\lib\patient-hub.ts:430:44
+
+  427 if (normEmail) orClauses.push({ email: normEmail });
+  428 if (input.nidNumber) orClauses.push({ nidNumber: input.nidNumber.trim() });
+  429 
+→ 430 const found = await prisma.patient.findFirst(
+error: Environment variable not found: DATABASE_URL.
+  -->  schema.prisma:15
+   | 
+14 |   provider = "postgresql"
+15 |   url      = env("DATABASE_URL")
+   | 
+
+Validation Error Count: 1
+prisma:error 
+Invalid `prisma.doctor.findFirst()` invocation in
+E:\Oxpecker-AI-main\Oxpecker-AI-main\Frontend\src\lib\patient-hub.ts:578:48
+
+  575 const docId = apt.doctorId;
+  576 let doctorRecord = docId ? await prisma.doctor.findUnique({ where: { id: docId } }) : null;
+  577 if (!doctorRecord) {
+→ 578   doctorRecord = await prisma.doctor.findFirst(
+error: Environment variable not found: DATABASE_URL.
+  -->  schema.prisma:15
+   | 
+14 |   provider = "postgresql"
+15 |   url      = env("DATABASE_URL")
+   | 
+
+Validation Error Count: 1
+prisma:error 
+Invalid `prisma.prescription.create()` invocation in
+E:\Oxpecker-AI-main\Oxpecker-AI-main\Frontend\src\lib\patient-hub.ts:657:29
+
+  654 
+  655 try {
+  656   await withDbTimeout(
+→ 657     prisma.prescription.create(
+error: Environment variable not found: DATABASE_URL.
+  -->  schema.prisma:15
+   | 
+14 |   provider = "postgresql"
+15 |   url      = env("DATABASE_URL")
+   | 
+
+Validation Error Count: 1
+prisma:error 
+Invalid `prisma.labReport.create()` invocation in
+E:\Oxpecker-AI-main\Oxpecker-AI-main\Frontend\src\lib\patient-hub.ts:698:26
+
+  695 
+  696 try {
+  697   await withDbTimeout(
+→ 698     prisma.labReport.create(
+error: Environment variable not found: DATABASE_URL.
+  -->  schema.prisma:15
+   | 
+14 |   provider = "postgresql"
+15 |   url      = env("DATABASE_URL")
+   | 
+
+Validation Error Count: 1
+prisma:error 
+Invalid `prisma.patient.findFirst()` invocation in
+E:\Oxpecker-AI-main\Oxpecker-AI-main\Frontend\src\lib\patient-hub.ts:767:48
+
+  764 if (normPhone) orClauses.push({ phone: { contains: normPhone.slice(-8) } });
+  765 if (normEmail) orClauses.push({ email: normEmail });
+  766 
+→ 767 const dbPatient = await prisma.patient.findFirst(
+error: Environment variable not found: DATABASE_URL.
+  -->  schema.prisma:15
+   | 
+14 |   provider = "postgresql"
+15 |   url      = env("DATABASE_URL")
+   | 
+
+Validation Error Count: 1
+prisma:error 
+Invalid `prisma.tenantApiKey.create()` invocation in
+E:\Oxpecker-AI-main\Oxpecker-AI-main\Frontend\src\lib\integration-auth.ts:59:27
+
+  56 
+  57 try {
+  58   await withDbTimeout(
+→ 59     prisma.tenantApiKey.create(
+error: Environment variable not found: DATABASE_URL.
+  -->  schema.prisma:15
+   | 
+14 |   provider = "postgresql"
+15 |   url      = env("DATABASE_URL")
+   | 
+
+Validation Error Count: 1
+prisma:error 
+Invalid `prisma.tenantApiKey.findFirst()` invocation in
+E:\Oxpecker-AI-main\Oxpecker-AI-main\Frontend\src\lib\integration-auth.ts:120:29
+
+  117 
+  118 try {
+  119   const dbKey = await withDbTimeout(
+→ 120     prisma.tenantApiKey.findFirst(
+error: Environment variable not found: DATABASE_URL.
+  -->  schema.prisma:15
+   | 
+14 |   provider = "postgresql"
+15 |   url      = env("DATABASE_URL")
+   | 
+
+Validation Error Count: 1
+prisma:error 
+Invalid `prisma.tenantApiKey.findFirst()` invocation in
+E:\Oxpecker-AI-main\Oxpecker-AI-main\Frontend\src\lib\integration-auth.ts:120:29
+
+  117 
+  118 try {
+  119   const dbKey = await withDbTimeout(
+→ 120     prisma.tenantApiKey.findFirst(
+error: Environment variable not found: DATABASE_URL.
+  -->  schema.prisma:15
+   | 
+14 |   provider = "postgresql"
+15 |   url      = env("DATABASE_URL")
+   | 
+
+Validation Error Count: 1
+prisma:error 
+Invalid `prisma.tenantApiKey.updateMany()` invocation in
+E:\Oxpecker-AI-main\Oxpecker-AI-main\Frontend\src\lib\integration-auth.ts:86:27
+
+  83 
+  84 try {
+  85   await withDbTimeout(
+→ 86     prisma.tenantApiKey.updateMany(
+error: Environment variable not found: DATABASE_URL.
+  -->  schema.prisma:15
+   | 
+14 |   provider = "postgresql"
+15 |   url      = env("DATABASE_URL")
+   | 
+
+Validation Error Count: 1
+prisma:error 
+Invalid `prisma.tenantApiKey.findFirst()` invocation in
+E:\Oxpecker-AI-main\Oxpecker-AI-main\Frontend\src\lib\integration-auth.ts:120:29
+
+  117 
+  118 try {
+  119   const dbKey = await withDbTimeout(
+→ 120     prisma.tenantApiKey.findFirst(
+error: Environment variable not found: DATABASE_URL.
+  -->  schema.prisma:15
+   | 
+14 |   provider = "postgresql"
+15 |   url      = env("DATABASE_URL")
+   | 
+
+Validation Error Count: 1
+prisma:error 
+Invalid `prisma.integrationSyncLog.create()` invocation in
+E:\Oxpecker-AI-main\Oxpecker-AI-main\Frontend\src\lib\integration-auth.ts:252:33
+
+  249 
+  250 try {
+  251   await withDbTimeout(
+→ 252     prisma.integrationSyncLog.create(
+error: Environment variable not found: DATABASE_URL.
+  -->  schema.prisma:15
+   | 
+14 |   provider = "postgresql"
+15 |   url      = env("DATABASE_URL")
+   | 
+
+Validation Error Count: 1
+✅ PASS: Reference Engine: gender-aware Hb & eGFR note & unit variants
+✅ PASS: Reference Engine: printed lab reference range overrides built-in catalog
+✅ PASS: Extraction Parser: decodes Bengali digits, messy units & comma-formatted numbers
+✅ PASS: Safety Guardrails: red-flag override + diagnostic phrase sanitization & audit logging
+✅ PASS: Whole Report Analyzer + Doctor Review Loop + Trend Chart + Expiring Share Link
+✅ PASS: Radiology Text & Skin Photo Guidance enforce safety & specialty routing
+✅ PASS: SaaS Layer: tenant quota enforcement (429), consent-gated leads & bKash/Nagad sandbox upgrade
+
 Neurapex + B2B SaaS Suite: 7 passed, 0 failed
+✅ PASS: 12-Digit Assistant Code Provisioning: generates deterministic valid 12-digit codes
+✅ PASS: Doctor -> Assistant Pairing Lifecycle: invite by 12-digit code, email fallback, accept & permissions
+✅ PASS: Bidirectional Connect by Doctor Code & Revocation with Dynamic Doctor Name
+
 Doctor-Assistant Pairing Suite: 3 passed, 0 failed
+✅ PASS: Auth Registry: fast registration hashes password with scrypt & verifies cleanly
+✅ PASS: Auth Registry: strict 1-email-1-account blocks duplicates across case & roles (409 Conflict)
+✅ PASS: Auth Registry: assistant signup auto-provisions deterministic 12-digit code
+✅ PASS: Doctor-Assistant Pairing: hydratePairingStore restores persistent links & queues
+✅ PASS: Diagnostic Center LIS: order creation, barcode accession, specimen lifecycle
+✅ PASS: Hospital AI Report Scanner & Digital Sign-Off: critical detection, Bengali safety & print theme
+✅ PASS: Latency Guard: withDbTimeout short-circuits immediately (<50ms) when DATABASE_URL is absent
+✅ PASS: Vision Fallback: callMultimodalVision returns structured prescription & lab fallbacks without throwing
+prisma:error 
+Invalid `prisma.auditLog.create()` invocation in
+E:\Oxpecker-AI-main\Oxpecker-AI-main\Frontend\src\app\api\emergency\patient\route.ts:53:23
+
+  50 
+  51 // Non-blocking immutable Break-Glass Audit Log in PostgreSQL
+  52 withDbTimeout(
+→ 53   prisma.auditLog.create(
+error: Environment variable not found: DATABASE_URL.
+  -->  schema.prisma:15
+   | 
+14 |   provider = "postgresql"
+15 |   url      = env("DATABASE_URL")
+   | 
+
+Validation Error Count: 1
+prisma:error 
+Invalid `prisma.auditLog.create()` invocation in
+E:\Oxpecker-AI-main\Oxpecker-AI-main\Frontend\src\app\api\emergency\patient\route.ts:53:23
+
+  50 
+  51 // Non-blocking immutable Break-Glass Audit Log in PostgreSQL
+  52 withDbTimeout(
+→ 53   prisma.auditLog.create(
+error: Environment variable not found: DATABASE_URL.
+  -->  schema.prisma:15
+   | 
+14 |   provider = "postgresql"
+15 |   url      = env("DATABASE_URL")
+   | 
+
+Validation Error Count: 1
+✅ PASS: Emergency Patient API: break-glass cardId lookup returns 200 while patient token is blocked (403)
+✅ PASS: Demo Auth: verifySeededDemoPassword accepts all 5 role passwords & demo123 while rejecting invalid
+✅ PASS: Medical Document Upload: supports multipart (with or without explicit consent) and JSON imageBase64, rejecting consent=false
+
 Total: 11 passed, 0 failed
+prisma:error 
+Invalid `prisma.medicalDocument.create()` invocation in
+E:\Oxpecker-AI-main\Oxpecker-AI-main\Frontend\src\lib\medical-document-server.ts:569:32
+
+  566 
+  567 try {
+  568   const saved = await withDbTimeout(
+→ 569     prisma.medicalDocument.create(
+error: Environment variable not found: DATABASE_URL.
+  -->  schema.prisma:15
+   | 
+14 |   provider = "postgresql"
+15 |   url      = env("DATABASE_URL")
+   | 
+
+Validation Error Count: 1
+✅ PASS: each session plays the join cue exactly once
+✅ PASS: a new session is allowed its own cue
+✅ PASS: re-opening the assistant immediately starts a new cue, not a swallowed one
+✅ PASS: Strict Mode double-effect within the window is absorbed
+✅ PASS: cancel + timeout + server-end fire one leave cue
+✅ PASS: join and leave are independent cues
+✅ PASS: reset allows a fresh call after teardown
+✅ PASS: cue assets point at the shipped, original files
+
 Call sound tests: 8 passed, 0 failed
+✅ PASS: sanitize: Bengali survives intact (regression: script range ate it)
+✅ PASS: sanitize: Bengali danda is kept as a sentence pause
+✅ PASS: sanitize: Devanagari is removed but the rest of the line stays
+✅ PASS: sanitize: English is untouched
+✅ PASS: sanitize: markdown, emoji and bullets are removed
+✅ PASS: sanitize: never returns silence when the input had words
+✅ PASS: pickIndex: natural Bengali ordinals with suffixes
+✅ PASS: pickIndex: English ordinals and digits
+✅ PASS: pickIndex: does not hijack a symptom sentence
+✅ PASS: isStrongYes: a grunt is not a booking confirmation
+✅ PASS: isStrongYes: explicit confirmations pass
+✅ PASS: isNo: refusals
+✅ PASS: wantsEndCall: 'thanks' inside a symptom sentence does not hang up
+✅ PASS: wantsRepeat: asks to hear it again
+✅ PASS: detectDirectoryQuestion: fee / place / time / qualification
+✅ PASS: dominantEnglish: Banglish counts as English script
+✅ PASS: looksBanglish: romanised Bengali is not English
+✅ PASS: normalizeDigits: Bengali digits
+✅ PASS: firstSentence: keeps one sentence
+✅ PASS: voice replies stay Bengali even when speech recognition returns English
+✅ PASS: pickTranscript: English speech is not mistaken for Bengali gibberish
+✅ PASS: pickTranscript: Bengali speech stays Bengali
+✅ PASS: pickTranscript: a near-tie keeps Bengali when it is Bengali script
+✅ PASS: pickTranscript: English-only result wins when Bengali is empty
+✅ PASS: pickTranscript: nothing recognised stays empty (never invents)
+✅ PASS: splitForSpeech: Bengali sentences split on the danda
+✅ PASS: splitForSpeech: keeps a long sentence whole when it fits
+✅ PASS: splitForSpeech: hard-splits an over-long sentence without breaking words
+✅ PASS: splitForSpeech: punctuation-only fragments are dropped
+✅ PASS: splitForSpeech: the first chunk is shortened so audio starts fast
+✅ PASS: splitForSpeech: English sentences
+✅ PASS: greeting: a first-time caller is marked for a fresh generated opener
+✅ PASS: greeting: a recent unfinished problem is offered for continuation
+✅ PASS: greeting: re-opened immediately does not repeat a full welcome
+✅ PASS: scriptMatchesLang: a summary is only quoted in its own script
+✅ PASS: greeting: a mismatched-script summary is not spliced into the line
+✅ PASS: greeting: a junk display name is not spoken
+✅ PASS: sentences: Bengali danda splits into separate sentences
+✅ PASS: sentences: 'Dr. Rahman' is not split at the abbreviation
+✅ PASS: pauses: a break is placed between sentences, never inside a word
+✅ PASS: pauses: a single short sentence gets no break at all
+✅ PASS: pauses: a long clause gets a light pause after its comma
+✅ PASS: pauses: XML metacharacters are escaped before any break is added
+✅ PASS: dialect: a Sylheti sentence is detected from its own words
+✅ PASS: dialect: a Chattogram sentence is detected
+✅ PASS: dialect: the Barishal '-মু' future is detected
+✅ PASS: dialect: Rangpur 'কন' is detected
+✅ PASS: dialect: Rajshahi 'হামি' is detected
+✅ PASS: dialect: standard Bangla is NOT given a region
+✅ PASS: dialect: one ambiguous word is not enough
+✅ PASS: dialect: a word inside another word does not trigger (হন in সহন)
+✅ PASS: dialect: a named area pins the region, including place-only ones
+✅ PASS: dialect: the prompt block names the region and forbids mocking
+✅ PASS: Gemini Live prompt is spoken conversation, never the internal JSON schema
+✅ PASS: dashes: no em/en dash ever survives into spoken text
+✅ PASS: dashes: an English clause dash becomes a comma, not a pause
+
 Voice language tests: 56 passed, 0 failed
+✅ PASS: bn: 'বুকে খুব ব্যথা' (intensifier between words)
+✅ PASS: bn: plain 'বুকে ব্যথা'
+✅ PASS: bn: variant spelling 'ব্যাথা'
+✅ PASS: bn: 'শ্বাস নিতে কষ্ট'
+✅ PASS: bn: 'রক্ত বন্ধ হচ্ছে না'
+✅ PASS: bn: 'অজ্ঞান হয়ে গেছে'
+✅ PASS: en: 'severe chest pain'
+✅ PASS: en: "can't breathe"
+✅ PASS: banglish: 'amar buke betha'
+✅ PASS: banglish: 'shash nite kosto'
+✅ PASS: banglish: 'onek rokto jacche'
+✅ PASS: banglish: 'gyan hariye feleche'
+✅ PASS: negation bn: 'বুকে ব্যথা নেই'
+✅ PASS: negation en: 'no chest pain'
+✅ PASS: not an emergency: ordinary headache
+✅ PASS: not an emergency: stomach ache
+✅ PASS: not an emergency: mild cold
+✅ PASS: not an emergency: booking request
+✅ PASS: mixed: 'বুকে ব্যথা নেই কিন্তু শ্বাস নিতে কষ্ট' still escalates
+
 Emergency detector tests: 19 passed, 0 failed
+✅ PASS: wav: the header builder produces a valid RIFF/WAVE
+✅ PASS: wav: raw PCM from the API is wrapped, not played raw
+✅ PASS: wav: a complete WAV is passed through untouched (C2PA survives)
+✅ PASS: wav: the sample rate comes from the mimeType, with a safe default
+✅ PASS: wav: the duration is read from the container
+✅ PASS: wav: a non-WAV payload is not mistaken for a container
+✅ PASS: provider: Gemini comes first by default, Azure is the fallback
+✅ PASS: provider: TTS_PROVIDER=azure keeps the previous behaviour
+[Oxpecker Voice] code=TTS_GEMINI_KEY_NOT_SET; Gemini TTS is disabled.
+✅ PASS: provider: an unconfigured engine is simply not in the chain
+[Oxpecker Voice] code=TTS_GEMINI_KEY_NOT_SET; Gemini TTS is disabled.
+✅ PASS: provider: no key at all disables Gemini cleanly (no crash)
 [Oxpecker Voice] code=TTS_PROVIDER_FAILED provider=gemini voice=Kore reason=Gemini TTS failed: 500
+[Oxpecker Voice] code=TTS_PROVIDER_RETRY provider=gemini reason=Gemini TTS failed: 500
+[Oxpecker Voice] code=TTS_PROVIDER_FALLBACK_GEMINI_TO_AZURE provider=azure voice=bn-BD-NabanitaNeural ms=1 status=200
+✅ PASS: fallback: a Gemini failure hands over to Azure
 [Oxpecker Voice] code=TTS_PROVIDER_FAILED provider=gemini voice=Kore reason=Gemini TTS: rate limited (429) on all models (gemini-3.8-flash-tts, gemini-2.5-flash-preview-tts)
+[Oxpecker Voice] code=TTS_PROVIDER_RETRY provider=gemini reason=Gemini TTS: rate limited (429) on all models (gemini-3.8-flash-tts, gemini-2.5-flash-preview-tts) (free-tier quota)
+[Oxpecker Voice] code=TTS_PROVIDER_FALLBACK_GEMINI_TO_AZURE provider=azure voice=bn-BD-NabanitaNeural ms=0 status=200
+✅ PASS: fallback: a Gemini 429 hands over to Azure too
 [Oxpecker Voice] code=TTS_PROVIDER_FAILED provider=gemini voice=Kore reason=Gemini TTS: rate limited (429) on all models (gemini-3.8-flash-tts, gemini-2.5-flash-preview-tts)
+[Oxpecker Voice] code=TTS_PROVIDER_RETRY provider=gemini reason=Gemini TTS: rate limited (429) on all models (gemini-3.8-flash-tts, gemini-2.5-flash-preview-tts) (free-tier quota)
+[Oxpecker Voice] code=TTS_PROVIDER_FALLBACK_GEMINI_TO_AZURE provider=azure voice=bn-BD-NabanitaNeural ms=0 status=200
 [Oxpecker Voice] code=TTS_PROVIDER_FAILED provider=gemini voice=Kore reason=Gemini TTS: in rate-limit cooldown for another 10s
+[Oxpecker Voice] code=TTS_PROVIDER_RETRY provider=gemini reason=Gemini TTS: in rate-limit cooldown for another 10s (free-tier quota)
+[Oxpecker Voice] code=TTS_PROVIDER_FALLBACK_GEMINI_TO_AZURE provider=azure voice=bn-BD-NabanitaNeural ms=0 status=200
+✅ PASS: fallback: a 429 is retried ONCE, then the cooldown spares further calls
+[Oxpecker Voice] code=TTS_PROVIDER_SUCCESS provider=gemini voice=Kore model=gemini-3.8-flash-tts ms=0 status=200
+✅ PASS: fallback: the retry after a 429 usually keeps the Gemini voice
 [Oxpecker Voice] code=TTS_PROVIDER_FAILED provider=gemini voice=Kore reason=Gemini TTS failed: 500
+[Oxpecker Voice] code=TTS_PROVIDER_RETRY provider=gemini reason=Gemini TTS failed: 500
 [Oxpecker Voice] code=TTS_PROVIDER_FAILED provider=azure voice=bn-BD-NabanitaNeural reason=Azure Speech TTS failed: 500
+[Oxpecker Voice] code=TTS_PROVIDER_RETRY provider=azure reason=Azure Speech TTS failed: 500
 [Oxpecker Voice] code=TTS_ALL_PROVIDERS_FAILED preferred=gemini
+✅ PASS: fallback: every provider failing raises, so the caller can degrade
+✅ PASS: gemini: a complete WAV answer is returned as playable audio/wav
+✅ PASS: gemini: the key is sent in the header, never in the body
+✅ PASS: gemini: the same text is synthesised once (cache)
+✅ PASS: gemini: punctuation-only text never reaches the API
+✅ PASS: gemini: an answer with no audio is an error, not an empty file
+✅ PASS: usage: characters are counted per provider and in the total
+✅ PASS: usage: Gemini is priced at $0 and Azure at its own rate
+✅ PASS: usage: a session without the per-provider breakdown still prices correctly
+
 Gemini TTS tests: 23 passed, 0 failed
+✅ PASS: extracts test lines from investigations section and skips medicines/advice
+✅ PASS: maps all four priorities with Bengali names and reasons
+✅ PASS: low-confidence OCR line goes to review with raw text, never dropped
+✅ PASS: unknown test is flagged for doctor review, never called unnecessary
+✅ PASS: duplicate test is flagged as review with doctor discussion
+✅ PASS: forbidden wording is sanitized and never advises skipping
+✅ PASS: emergency wording sets emergency flag and Bengali banner
+✅ PASS: classification prompt includes patient context and strict safety rules
+✅ PASS: LLM JSON parsing validates shape and ignores junk
+✅ PASS: schema validation accepts a valid item and rejects bad priority / inverted price
+✅ PASS: analysis result validation enforces schema and defaults included ids
+✅ PASS: analyze input validation rejects empty payloads and bad formats
+✅ PASS: price lookup uses only verified DB rows and never invents prices
+✅ PASS: classification attaches DB price only when a real row exists
+✅ PASS: calculator: unknown-price tests never enter totals and toggling updates savings
+✅ PASS: calculator with no known prices yields zero totals and hasKnownPrices=false
+
 টেস্ট যাচাই core tests: 16 passed, 0 failed
-TEST_EXIT=0
+NPM_TEST_EXIT=0

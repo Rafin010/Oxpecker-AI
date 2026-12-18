@@ -470,3 +470,14 @@
     max-height: none !important;
   }
 }
+
+/* =========================================
+   টেস্ট যাচাই — Hind Siliguri on every element (headings, buttons, inputs)
+   ========================================= */
+.tj-font,
+.tj-font *,
+.tj-font *::before,
+.tj-font *::after {
+  font-family: "Hind Siliguri", "Noto Sans Bengali", "Nirmala UI", sans-serif !important;
+  letter-spacing: normal;
+}

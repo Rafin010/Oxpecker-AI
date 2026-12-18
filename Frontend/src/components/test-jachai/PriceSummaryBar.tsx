@@ -22,18 +22,14 @@ export function PriceSummaryBar({
       data-testid={`price-summary-${placement}`}
       className={
         placement === "desktop"
-          ? "hidden md:block sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm"
-          : "md:hidden sticky bottom-[84px] z-30 border-t border-slate-200 bg-white"
+          ? "tj-font hidden md:block sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm"
+          : "tj-font md:hidden sticky bottom-[84px] z-30 border-t border-slate-200 bg-white"
       }
     >
       <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-1.5 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-2 text-[12px] font-semibold text-slate-600">
           <Wallet size={15} aria-hidden="true" className="text-sky-700" />
           <span>দামের হিসাব</span>
-          <span className="text-slate-400" aria-hidden="true">
-            ·
-          </span>
-          <span className="font-normal text-slate-500">টিক দেওয়া টেস্টগুলো ধরেই হিসাব</span>
         </div>
 
         {summary.hasKnownPrices ? (
@@ -52,20 +48,20 @@ export function PriceSummaryBar({
             </p>
             <p className="flex items-baseline justify-between gap-2 sm:block">
               <span className="text-slate-600">আপনার সাশ্রয়: </span>
-              <span className="font-semibold text-emerald-800" data-testid="savings-total">
+              <span className="font-semibold text-emerald-700" data-testid="savings-total">
                 প্রায় <AnimatedAmount range={[summary.savings.min, summary.savings.max]} />
               </span>
             </p>
           </div>
         ) : (
           <p className="text-[13px] text-slate-700">
-            দাম জানা নেই — ডেটাবেসে এই টেস্টগুলোর যাচাইকৃত দাম নেই, তাই টাকার হিসাব দেখানো হচ্ছে না।
+            দাম জানা নেই — তাই টাকার হিসাব দেখানো হচ্ছে না।
           </p>
         )}
 
         {summary.unknownTestCount > 0 && summary.hasKnownPrices && (
           <p className="text-[11px] leading-snug text-slate-500">
-            {UNKNOWN_PRICE_NOTE_BN} ({toBnDigits(summary.unknownTestCount)}টি টেস্টের দাম জানা নেই)
+            {UNKNOWN_PRICE_NOTE_BN} ({toBnDigits(summary.unknownTestCount)}টি)
           </p>
         )}
         <p className="text-[11px] leading-snug text-slate-500">{PRICE_FOOTNOTE_BN}</p>

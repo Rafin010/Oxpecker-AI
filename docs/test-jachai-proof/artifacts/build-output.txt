@@ -4,11 +4,11 @@
 
 Prisma schema loaded from prisma\schema.prisma
 
-✔ Generated Prisma Client (v5.22.0) to .\node_modules\@prisma\client in 375ms
+✔ Generated Prisma Client (v5.22.0) to .\node_modules\@prisma\client in 296ms
 
 Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
 
-Tip: Want to turn off tips and other hints? https://pris.ly/tip-4-nohints
+Help us improve the Prisma ORM for everyone. Share your feedback in a short 2-min survey: https://pris.ly/orm/survey/release-5-22
 
    ▲ Next.js 15.5.20
    - Environments: .env.local
@@ -20,7 +20,7 @@ Tip: Want to turn off tips and other hints? https://pris.ly/tip-4-nohints
    Creating an optimized production build ...
 <w> [webpack.cache.PackFileCacheStrategy] Serializing big strings (107kiB) impacts deserialization performance (consider using Buffer instead and decode when needed)
 <w> [webpack.cache.PackFileCacheStrategy] Serializing big strings (258kiB) impacts deserialization performance (consider using Buffer instead and decode when needed)
- ✓ Compiled successfully in 2.7min
+ ✓ Compiled successfully in 2.5min
    Linting and checking validity of types ...
 
 ./src/app/profile/page.tsx
@@ -38,7 +38,7 @@ info  - Need to disable some ESLint rules? Learn more here: https://nextjs.org/d
    Collecting build traces ...
 
 Route (app)                                        Size  First Load JS
-┌ ○ /                                           31.5 kB         324 kB
+┌ ○ /                                           31.5 kB         323 kB
 ├ ○ /_not-found                                   355 B         103 kB
 ├ ○ /about                                        851 B         231 kB
 ├ ○ /admin                                        355 B         103 kB
@@ -181,8 +181,8 @@ Route (app)                                        Size  First Load JS
 ├ ƒ /doctors/[id]/book                          11.6 kB         247 kB
 ├ ƒ /embed/book/[clinicSlug]                    5.66 kB         112 kB
 ├ ○ /emergency-reader                           6.65 kB         134 kB
-├ ○ /faq                                        2.37 kB         233 kB
-├ ○ /health-card                                18.5 kB         298 kB
+├ ○ /faq                                        2.37 kB         232 kB
+├ ○ /health-card                                18.3 kB         297 kB
 ├ ○ /hospital                                     355 B         103 kB
 ├ ○ /hospital/dashboard                         10.8 kB         243 kB
 ├ ○ /hospital/dashboard/appointments            7.33 kB         161 kB
@@ -235,7 +235,7 @@ Route (app)                                        Size  First Load JS
 ├ ○ /slide                                        355 B         103 kB
 ├ ○ /slides                                       355 B         103 kB
 ├ ○ /terms                                        851 B         231 kB
-├ ○ /test-jachai                                14.4 kB         121 kB
+├ ○ /test-jachai                                13.6 kB         120 kB
 ├ ○ /tv-monitor                                 4.86 kB         149 kB
 ├ ○ /voice-call                                   355 B         103 kB
 └ ƒ /voice-slip/[id]                            2.61 kB         105 kB

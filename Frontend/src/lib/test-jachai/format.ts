@@ -28,7 +28,6 @@ export const GROUP_ORDER: readonly TestPriority[] = ["must", "needed", "optional
 export interface GroupMeta {
   key: TestPriority;
   titleBn: string;
-  hintBn: string;
   /** Flat section left-border colour (hex so print + inline styles match). */
   borderColor: string;
   /** Accessible text/badge colour on white. */
@@ -38,34 +37,32 @@ export interface GroupMeta {
 }
 
 export const GROUP_META: Record<TestPriority, GroupMeta> = {
+  // "করতেই হবে" is the group the patient should act on → green.
   must: {
     key: "must",
     titleBn: "করতেই হবে",
-    hintBn: "রোগ নির্ণয়ের জন্য জরুরি বা অপরিহার্য",
-    borderColor: "#b91c1c",
-    textColor: "#991b1b",
-    tint: "#fef2f2",
+    borderColor: "#047857",
+    textColor: "#065f46",
+    tint: "#ecfdf5",
   },
   needed: {
     key: "needed",
     titleBn: "দরকার আছে",
-    hintBn: "গুরুত্বপূর্ণ, করা উচিত",
     borderColor: "#b45309",
     textColor: "#92400e",
     tint: "#fffbeb",
   },
+  // "না করলেও চলবে" marks spend the patient can avoid → red.
   optional: {
     key: "optional",
     titleBn: "না করলেও চলবে",
-    hintBn: "নিরাপদে পরে বা বাদ দেওয়া যায়",
-    borderColor: "#475569",
-    textColor: "#334155",
-    tint: "#f8fafc",
+    borderColor: "#b91c1c",
+    textColor: "#991b1b",
+    tint: "#fef2f2",
   },
   review: {
     key: "review",
     titleBn: "যাচাই দরকার",
-    hintBn: "ডাক্তারের সাথে একবার কথা বলে নিন",
     borderColor: "#6d28d9",
     textColor: "#5b21b6",
     tint: "#f5f3ff",

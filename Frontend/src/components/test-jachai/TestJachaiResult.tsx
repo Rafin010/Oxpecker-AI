@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import {
   AlertTriangle,
   Check,
+  CheckCircle2,
   ChevronDown,
   ChevronUp,
   ClipboardList,
@@ -32,21 +33,20 @@ import {
   formatTakaRange,
   toBnDigits,
 } from "@/lib/test-jachai/format";
-import { computePriceSummary, defaultIncludedIds } from "@/lib/test-jachai/price";
 import { summarizeCounts } from "@/lib/test-jachai/share";
 import { PriceSummaryBar } from "./PriceSummaryBar";
 
 const GROUP_ICONS: Record<TestPriority, typeof AlertTriangle> = {
-  must: AlertTriangle,
+  must: CheckCircle2,
   needed: ClipboardList,
   optional: Clock,
   review: MessageCircle,
 };
 
 function confidenceColor(confidence: number): string {
-  if (confidence >= 0.8) return "text-emerald-800";
-  if (confidence >= 0.55) return "text-amber-800";
-  return "text-rose-800";
+  if (confidence >= 0.8) return "text-emerald-700";
+  if (confidence >= 0.55) return "text-amber-700";
+  return "text-rose-700";
 }
 
 export interface TestJachaiResultProps {
@@ -81,10 +81,6 @@ export function TestJachaiResult({
 
   const includedSet = useMemo(() => new Set(includedIds), [includedIds]);
   const counts = useMemo(() => summarizeCounts(analysis.tests), [analysis.tests]);
-  const priceSummary = useMemo(
-    () => computePriceSummary(analysis.tests, includedIds),
-    [analysis.tests, includedIds]
-  );
 
   const toggleExpand = (id: string) => {
     setExpandedIds((prev) => {
@@ -121,12 +117,12 @@ export function TestJachaiResult({
     includedIds.some((id) => !analysis.includedTestIds.includes(id));
 
   return (
-    <div className="space-y-5" data-testid="test-jachai-result">
+    <div className="tj-font space-y-5" data-testid="test-jachai-result">
       {analysis.emergencyFlag && (
         <div
           role="alert"
           data-testid="emergency-banner"
-          className="flex items-start gap-3 rounded-lg border border-red-300 border-l-4 border-l-red-700 bg-red-50 px-4 py-3 text-red-900"
+          className="flex items-start gap-3 rounded-2xl border border-red-300 border-l-4 border-l-red-700 bg-red-50 px-4 py-3 text-red-900"
         >
           <AlertTriangle size={20} className="mt-0.5 shrink-0 text-red-700" aria-hidden="true" />
           <div className="min-w-0 text-[14px] leading-relaxed">
@@ -140,25 +136,28 @@ export function TestJachaiResult({
 
       {/* Meta line */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-slate-500">
-        <p>
-          বিশ্লেষণের তারিখ: <span className="text-slate-700">{formatDateBn(analysis.createdAt)}</span>
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span>{formatDateBn(analysis.createdAt)}</span>
           {analysis.savedToHealthId && (
-            <span className="ml-2 inline-flex items-center gap-1 text-emerald-800" data-testid="saved-badge">
+            <span className="inline-flex items-center gap-1 text-emerald-700" data-testid="saved-badge">
               <Check size={13} aria-hidden="true" /> Health ID-তে সংরক্ষিত
             </span>
           )}
         </p>
         {analysis.persisted === false && (
-          <p className="text-amber-800">ডেটাবেসে সংরক্ষণ করা যায়নি — এই ফলাফল শুধু এখন দেখানো হচ্ছে।</p>
+          <p className="text-amber-700">সংরক্ষণ করা যায়নি</p>
         )}
       </div>
 
       {/* Top summary strip: total + 4 flat counters */}
       <section aria-label="সারসংক্ষেপ" data-testid="summary-strip">
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-          <div className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5" data-testid="count-total">
-            <p className="text-[11px] font-medium text-slate-600">মোট টেস্ট</p>
-            <p className="mt-0.5 text-[22px] font-bold leading-none text-slate-900">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+          <div
+            className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3"
+            data-testid="count-total"
+          >
+            <p className="text-[12px] font-medium text-slate-600">মোট টেস্ট</p>
+            <p className="mt-1 text-[24px] font-bold leading-none text-slate-900">
               {toBnDigits(analysis.tests.length)}
             </p>
           </div>
@@ -168,15 +167,15 @@ export function TestJachaiResult({
             return (
               <div
                 key={key}
-                className="rounded-lg border border-slate-200 bg-white px-3 py-2.5"
+                className="rounded-2xl border border-slate-200 bg-white px-4 py-3"
                 style={{ borderLeft: `4px solid ${meta.borderColor}` }}
                 data-testid={`count-${key}`}
               >
-                <p className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600">
-                  <Icon size={13} style={{ color: meta.textColor }} aria-hidden="true" />
+                <p className="flex items-center gap-1.5 text-[12px] font-medium text-slate-600">
+                  <Icon size={14} style={{ color: meta.textColor }} aria-hidden="true" />
                   {meta.titleBn}
                 </p>
-                <p className="mt-0.5 text-[22px] font-bold leading-none" style={{ color: meta.textColor }}>
+                <p className="mt-1 text-[24px] font-bold leading-none" style={{ color: meta.textColor }}>
                   {toBnDigits(counts[key])}
                 </p>
               </div>
@@ -199,11 +198,11 @@ export function TestJachaiResult({
               key={key}
               aria-labelledby={`tj-group-${key}`}
               data-testid={`group-${key}`}
-              className="overflow-hidden rounded-r-lg border border-slate-200 bg-white"
+              className="overflow-hidden rounded-2xl border border-slate-200 bg-white"
               style={{ borderLeft: `4px solid ${meta.borderColor}` }}
             >
               <div
-                className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-slate-200 px-3 py-2.5 sm:px-4"
+                className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-5"
                 style={{ backgroundColor: meta.tint }}
               >
                 <div className="flex items-center gap-2">
@@ -215,22 +214,25 @@ export function TestJachaiResult({
                   >
                     {meta.titleBn}
                   </h2>
-                  <span className="text-[13px] font-medium text-slate-600">
-                    ({toBnDigits(groupTests.length)}টি)
-                  </span>
                 </div>
-                <p className="text-[12px] text-slate-600">{meta.hintBn}</p>
+                <span className="text-[13px] font-semibold" style={{ color: meta.textColor }}>
+                  {toBnDigits(groupTests.length)}টি
+                </span>
               </div>
 
               {groupTests.length === 0 ? (
-                <p className="px-3 py-3 text-[13px] text-slate-500 sm:px-4">এই দলে কোনো টেস্ট নেই।</p>
+                <p className="px-4 py-3 text-[13px] text-slate-500 sm:px-5">এই দলে কোনো টেস্ট নেই।</p>
               ) : (
                 <ul className="divide-y divide-slate-200">
                   {groupTests.map((test) => {
                     const isIncluded = includedSet.has(test.id);
                     const isExpanded = expandedIds.has(test.id);
                     return (
-                      <li key={test.id} className="flex items-start gap-1 px-2 py-2 sm:px-3" data-testid={`test-row-${test.id}`}>
+                      <li
+                        key={test.id}
+                        className="flex items-start gap-1.5 px-2.5 py-2.5 sm:px-4"
+                        data-testid={`test-row-${test.id}`}
+                      >
                         <button
                           type="button"
                           role="checkbox"
@@ -238,10 +240,10 @@ export function TestJachaiResult({
                           aria-label={`${isIncluded ? "তালিকা থেকে বাদ দিন" : "তালিকায় যুক্ত করুন"}: ${test.nameEn}`}
                           onClick={() => applyToggle(test)}
                           data-testid={`toggle-${test.id}`}
-                          className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+                          className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
                         >
                           <span
-                            className={`flex h-5 w-5 items-center justify-center rounded-[4px] border ${
+                            className={`flex h-5 w-5 items-center justify-center rounded-md border ${
                               isIncluded
                                 ? "border-sky-700 bg-sky-700 text-white"
                                 : "border-slate-400 bg-white text-transparent"
@@ -259,23 +261,18 @@ export function TestJachaiResult({
                             aria-expanded={isExpanded}
                             aria-controls={`tj-details-${test.id}`}
                             data-testid={`expand-${test.id}`}
-                            className="flex min-h-11 w-full items-start justify-between gap-2 rounded-md text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+                            className="flex min-h-11 w-full items-start justify-between gap-2 rounded-xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
                           >
                             <span className="min-w-0">
                               <span className="block break-words text-[15px] font-semibold leading-snug text-slate-900">
                                 {test.nameEn}
                               </span>
-                              <span className="block break-words text-[14px] leading-snug text-slate-700">
+                              <span className="block break-words text-[13px] leading-snug text-slate-600">
                                 {test.nameBn}
                               </span>
                             </span>
-                            <span className="mt-1 flex shrink-0 items-center gap-1 text-[12px] text-slate-500">
-                              <span className="hidden sm:inline">{isExpanded ? "গুটিয়ে নিন" : "বিস্তারিত"}</span>
-                              {isExpanded ? (
-                                <ChevronUp size={18} aria-hidden="true" />
-                              ) : (
-                                <ChevronDown size={18} aria-hidden="true" />
-                              )}
+                            <span className="mt-1 shrink-0 text-slate-500" aria-hidden="true">
+                              {isExpanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
                             </span>
                           </button>
 
@@ -285,7 +282,7 @@ export function TestJachaiResult({
 
                           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]">
                             <span className={`font-semibold ${confidenceColor(test.confidence)}`}>
-                              আভাস: {confidenceLabel(test.confidence)}
+                              {confidenceLabel(test.confidence)}
                             </span>
                             {test.costRangeBdt ? (
                               <span className="font-medium text-slate-800" data-testid={`price-${test.id}`}>
@@ -296,16 +293,14 @@ export function TestJachaiResult({
                                 দাম জানা নেই
                               </span>
                             )}
-                            {!isIncluded && (
-                              <span className="text-slate-500">তালিকার বাইরে</span>
-                            )}
+                            {!isIncluded && <span className="text-slate-500">বাদ দেওয়া হয়েছে</span>}
                           </div>
 
                           {pendingExclusionId === test.id && (
                             <div
                               role="alert"
                               data-testid="must-exclude-warning"
-                              className="mt-2 rounded-md border border-amber-300 border-l-4 border-l-amber-600 bg-amber-50 px-3 py-2.5 text-[13px] text-amber-950"
+                              className="mt-2 rounded-xl border border-amber-300 border-l-4 border-l-amber-600 bg-amber-50 px-3 py-2.5 text-[13px] text-amber-950"
                             >
                               <p className="font-semibold">{MUST_EXCLUDE_WARNING_BN}</p>
                               <div className="mt-2 flex flex-wrap gap-2">
@@ -313,7 +308,7 @@ export function TestJachaiResult({
                                   type="button"
                                   onClick={() => confirmExclude(test.id)}
                                   data-testid="confirm-exclude-must"
-                                  className="h-11 rounded-lg bg-amber-700 px-4 text-[13px] font-semibold text-white hover:bg-amber-800"
+                                  className="h-11 rounded-xl bg-amber-700 px-4 text-[13px] font-semibold text-white hover:bg-amber-800"
                                 >
                                   বাদ দিন
                                 </button>
@@ -321,7 +316,7 @@ export function TestJachaiResult({
                                   type="button"
                                   onClick={() => setPendingExclusionId(null)}
                                   data-testid="cancel-exclude-must"
-                                  className="h-11 rounded-lg border border-slate-300 bg-white px-4 text-[13px] font-semibold text-slate-700 hover:bg-slate-50"
+                                  className="h-11 rounded-xl border border-slate-300 bg-white px-4 text-[13px] font-semibold text-slate-700 hover:bg-slate-50"
                                 >
                                   রাখুন
                                 </button>
@@ -336,22 +331,12 @@ export function TestJachaiResult({
                               className="mt-2 space-y-1.5 border-t border-slate-200 pt-2 text-[12px] leading-relaxed text-slate-600"
                             >
                               <p className="break-words">
-                                <span className="font-semibold text-slate-700">প্রেসক্রিপশনে লেখা:</span> “
-                                {test.sourceText}”
+                                <span className="font-semibold text-slate-700">প্রেসক্রিপশনে:</span>{" "}
+                                {test.sourceText}
                               </p>
-                              <p>
-                                <span className="font-semibold text-slate-700">আভাসের অর্থ:</span> স্ক্যানে এই লাইনটি
-                                কতটা স্পষ্টভাবে পড়া গেছে তার আভাস — এটি রোগ নির্ণয়ের নির্ভুলতার শতাংশ নয়।
-                              </p>
-                              {test.costRangeBdt && test.costSource && (
-                                <p className="break-words">
-                                  <span className="font-semibold text-slate-700">দামের সূত্র:</span> {test.costSource}
-                                </p>
-                              )}
                               {test.priority === "review" && (
-                                <p className="font-medium text-violet-900">{REVIEW_DISCUSSION_BN}।</p>
+                                <p className="font-medium text-violet-800">{REVIEW_DISCUSSION_BN}।</p>
                               )}
-                              <p>কোনো টেস্ট করবেন কি না, সেই সিদ্ধান্ত সবসময় আপনার ডাক্তারের।</p>
                             </div>
                           )}
                         </div>
@@ -367,7 +352,7 @@ export function TestJachaiResult({
 
       {mustExcluded && (
         <div
-          className="flex items-start gap-2 rounded-lg border border-amber-300 border-l-4 border-l-amber-600 bg-amber-50 px-3 py-2.5 text-[13px] text-amber-950"
+          className="flex items-start gap-2 rounded-2xl border border-amber-300 border-l-4 border-l-amber-600 bg-amber-50 px-4 py-3 text-[13px] text-amber-950"
           data-testid="must-excluded-banner"
         >
           <AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-700" aria-hidden="true" />
@@ -379,15 +364,10 @@ export function TestJachaiResult({
       <section
         aria-label="দ্রষ্টব্য"
         data-testid="disclaimer-box"
-        className="flex items-start gap-3 rounded-lg border border-slate-300 bg-slate-50 px-4 py-3"
+        className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3.5"
       >
-        <Info size={18} className="mt-0.5 shrink-0 text-slate-600" aria-hidden="true" />
-        <div className="min-w-0">
-          <p className="text-[14px] font-semibold leading-relaxed text-slate-900">{DISCLAIMER_BN}</p>
-          <p className="mt-1 text-[12px] text-slate-600">
-            দাম আনুমানিক, জায়গা অনুযায়ী বদলাতে পারে। যেসব টেস্টের দাম ডেটাবেসে নেই সেগুলো মোট হিসাবে যোগ করা হয়নি।
-          </p>
-        </div>
+        <Info size={18} className="mt-0.5 shrink-0 text-slate-500" aria-hidden="true" />
+        <p className="text-[14px] font-medium leading-relaxed text-slate-800">{DISCLAIMER_BN}</p>
       </section>
 
       {/* Actions */}
@@ -397,7 +377,7 @@ export function TestJachaiResult({
           onClick={onSave}
           disabled={saving || analysis.persisted === false}
           data-testid="save-health-id"
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-sky-700 px-4 text-[14px] font-semibold text-white hover:bg-sky-800 disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-sky-700 px-4 text-[14px] font-semibold text-white hover:bg-sky-800 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {saving ? (
             <Loader2 size={16} className="animate-spin" aria-hidden="true" />
@@ -409,14 +389,14 @@ export function TestJachaiResult({
             : analysis.savedToHealthId && !selectionChanged
               ? "Health ID-তে সংরক্ষিত"
               : analysis.savedToHealthId
-                ? "পরিবর্তন Health ID-তে সংরক্ষণ করুন"
+                ? "পরিবর্তন সংরক্ষণ করুন"
                 : "Health ID-তে সংরক্ষণ করুন"}
         </button>
         <button
           type="button"
           onClick={onPrint}
           data-testid="print-pdf"
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-[14px] font-semibold text-slate-800 hover:bg-slate-50"
+          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-[14px] font-semibold text-slate-800 hover:bg-slate-50"
         >
           <Printer size={16} aria-hidden="true" /> প্রিন্ট / PDF
         </button>
@@ -424,35 +404,28 @@ export function TestJachaiResult({
           type="button"
           onClick={onShare}
           data-testid="share-summary"
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-[14px] font-semibold text-slate-800 hover:bg-slate-50"
+          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-[14px] font-semibold text-slate-800 hover:bg-slate-50"
         >
-          <Share2 size={16} aria-hidden="true" /> সারসংক্ষেপ শেয়ার করুন
+          <Share2 size={16} aria-hidden="true" /> শেয়ার
         </button>
         <button
           type="button"
           onClick={onScanAnother}
           data-testid="scan-another"
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-[14px] font-semibold text-slate-800 hover:bg-slate-50"
+          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-[14px] font-semibold text-slate-800 hover:bg-slate-50"
         >
-          <ScanLine size={16} aria-hidden="true" /> আরেকটি প্রেসক্রিপশন স্ক্যান করুন
+          <ScanLine size={16} aria-hidden="true" /> নতুন স্ক্যান
         </button>
       </div>
 
       <div aria-live="polite" className="min-h-[18px] text-[13px]">
-        {saveMessage && <p className="text-emerald-800">{saveMessage}</p>}
-        {saveError && <p className="text-red-800">{saveError}</p>}
+        {saveMessage && <p className="text-emerald-700">{saveMessage}</p>}
+        {saveError && <p className="text-red-700">{saveError}</p>}
         {shareStatus && <p className="text-slate-700">{shareStatus}</p>}
       </div>
 
       {/* Mobile sticky price bar (bottom) */}
       <PriceSummaryBar analysis={analysis} includedIds={includedIds} placement="mobile" />
-      {priceSummary.unknownTestCount > 0 && (
-        <p className="sr-only">
-          {priceSummary.unknownTestCount} unknown price tests excluded from totals
-        </p>
-      )}
     </div>
   );
 }
-
-export { defaultIncludedIds };

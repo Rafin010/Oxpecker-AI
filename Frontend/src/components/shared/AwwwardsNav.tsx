@@ -45,7 +45,7 @@ const DEFAULT_COLUMNS: AwwwardsNavColumn[] = [
       { label: "60s Rx Prescription Builder", href: "/doctor/dashboard/prescription/new", icon: FileText, badge: "Rx" },
       { label: "AI Diagnostic Chat", href: "/chat", icon: MessageSquare, badge: "Live" },
       { label: "Prescription Scan", href: "/chat?mode=prescription", icon: FileText },
-      { label: "টেস্ট যাচাই", href: "/test-jachai", icon: ClipboardCheck },
+      { label: "Test Jachai", href: "/test-jachai", icon: ClipboardCheck },
       { label: "Lab Report Analyzer", href: "/chat?mode=report", icon: Activity },
     ],
   },

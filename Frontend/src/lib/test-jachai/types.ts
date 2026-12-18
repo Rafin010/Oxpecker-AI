@@ -23,7 +23,7 @@ export const MUST_EXCLUDE_WARNING_BN =
 export const PRICE_FOOTNOTE_BN = "দাম আনুমানিক, জায়গা অনুযায়ী বদলাতে পারে।";
 export const UNKNOWN_PRICE_BN = "দাম জানা নেই";
 export const UNKNOWN_PRICE_NOTE_BN =
-  "যেসব টেস্টের দাম ডেটাবেসে নেই, সেগুলো মোট হিসাবে যোগ করা হয়নি।";
+  "দাম জানা নেই এমন টেস্ট মোটের সাথে যোগ করা হয়নি।";
 
 export interface ExtractedTest {
   id: string;

@@ -1,4 +1,17 @@
-...........................................                              [100%]
+============================= test session starts =============================
+platform win32 -- Python 3.13.5, pytest-8.3.0, pluggy-1.6.0
+rootdir: E:\Oxpecker-AI-main\Oxpecker-AI-main\Backend
+configfile: pytest.ini
+plugins: anyio-4.12.1, asyncio-0.24.0
+asyncio: mode=Mode.STRICT, default_loop_scope=function
+collected 43 items
+
+test_passwords.py .                                                      [  2%]
+tests\test_clinical_ai_engine.py .......                                 [ 18%]
+tests\test_healthpass_engine.py .....                                    [ 30%]
+tests\test_mcp_server.py .......                                         [ 46%]
+tests\test_test_priority.py .......................                      [100%]
+
 ============================== warnings summary ===============================
 C:\Users\Rafin\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\formparsers.py:12
   C:\Users\Rafin\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\formparsers.py:12: PendingDeprecationWarning: Please use `import python_multipart` instead.
@@ -29,5 +42,5 @@ app\schemas\test_priority.py:70
     class TestPriorityResultSchema(BaseModel):
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-43 passed, 7 warnings in 3.78s
+======================= 43 passed, 7 warnings in 3.30s ========================
 PYTEST_EXIT=0

@@ -31,8 +31,8 @@ import { TestJachaiPrintSheet } from "./TestJachaiPrintSheet";
 
 const PROGRESS_STEPS = [
   "প্রেসক্রিপশন পড়া হচ্ছে…",
-  "টেস্টগুলো আলাদা করা হচ্ছে…",
-  "প্রতিটি টেস্টের গুরুত্ব যাচাই হচ্ছে…",
+  "টেস্ট আলাদা করা হচ্ছে…",
+  "গুরুত্ব যাচাই হচ্ছে…",
   "দাম মিলিয়ে দেখা হচ্ছে…",
 ];
 
@@ -101,16 +101,13 @@ export function TestJachaiWorkspace() {
     } catch {}
   }, []);
 
-  const applyAnalysis = useCallback(
-    (raw: unknown) => {
-      const parsed = validateAnalysisResult(raw);
-      setAnalysis(parsed);
-      setIncludedIds(parsed.includedTestIds);
-      resetMessages();
-      return parsed;
-    },
-    []
-  );
+  const applyAnalysis = useCallback((raw: unknown) => {
+    const parsed = validateAnalysisResult(raw);
+    setAnalysis(parsed);
+    setIncludedIds(parsed.includedTestIds);
+    resetMessages();
+    return parsed;
+  }, []);
 
   const loadAnalysis = useCallback(
     async (id: string) => {
@@ -123,7 +120,7 @@ export function TestJachaiWorkspace() {
         if (!res.ok || !json?.success) {
           const uiErr = await readApiError(
             new Response(JSON.stringify(json ?? {}), { status: res.status }),
-            "সংরক্ষিত বিশ্লেষণটি লোড করা যায়নি।"
+            "তালিকাটি লোড করা যায়নি।"
           );
           throw new Error(uiErr.message);
         }
@@ -132,7 +129,7 @@ export function TestJachaiWorkspace() {
         setAnalysis(null);
         setError({
           code: "LOAD_FAILED",
-          message: err instanceof Error ? err.message : "সংরক্ষিত বিশ্লেষণটি লোড করা যায়নি।",
+          message: err instanceof Error ? err.message : "তালিকাটি লোড করা যায়নি।",
         });
         lastActionRef.current = () => void loadAnalysis(id);
       } finally {
@@ -184,7 +181,7 @@ export function TestJachaiWorkspace() {
           message:
             err instanceof TestJachaiValidationError
               ? err.message
-              : "ইন্টারনেট বা সার্ভারে সমস্যা হয়েছে। একটু পরে আবার চেষ্টা করুন।",
+              : "ইন্টারনেট বা সার্ভারে সমস্যা হয়েছে। আবার চেষ্টা করুন।",
         });
       } finally {
         setLoading(false);
@@ -198,11 +195,11 @@ export function TestJachaiWorkspace() {
     (file: File | null | undefined) => {
       if (!file) return;
       if (!ALLOWED_MIME.includes(file.type.toLowerCase())) {
-        setError({ code: "INVALID_FILE", message: "শুধু JPG, PNG, WEBP বা PDF ফাইল আপলোড করুন।" });
+        setError({ code: "INVALID_FILE", message: "শুধু JPG, PNG, WEBP বা PDF দিন।" });
         return;
       }
       if (file.size > MAX_FILE_BYTES) {
-        setError({ code: "FILE_TOO_LARGE", message: "ফাইলটি ১৫ MB-এর মধ্যে হতে হবে।" });
+        setError({ code: "FILE_TOO_LARGE", message: "ফাইল ১৫ MB-এর মধ্যে হতে হবে।" });
         return;
       }
       const run = () => {
@@ -219,7 +216,7 @@ export function TestJachaiWorkspace() {
   const handleTextSubmit = useCallback(() => {
     const rawText = textInput.trim();
     if (rawText.length < 3) {
-      setError({ code: "INVALID_INPUT", message: "প্রেসক্রিপশনের টেস্টের নাম বা লেখা লিখুন।" });
+      setError({ code: "INVALID_INPUT", message: "টেস্টের নাম বা প্রেসক্রিপশনের লেখা দিন।" });
       return;
     }
     const run = () => void submitAnalyze({ rawText, consent: true }, run);
@@ -245,7 +242,7 @@ export function TestJachaiWorkspace() {
   const handleSave = useCallback(async () => {
     if (!analysis) return;
     if (analysis.persisted === false) {
-      setSaveError("সংরক্ষণ করা যায়নি — ডেটাবেসের সাথে সংযোগ নেই। একটু পরে আবার চেষ্টা করুন।");
+      setSaveError("সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।");
       return;
     }
     setSaving(true);
@@ -269,13 +266,13 @@ export function TestJachaiWorkspace() {
       const parsed = validateAnalysisResult(json.data);
       setAnalysis(parsed);
       setIncludedIds(parsed.includedTestIds);
-      setSaveMessage("Health ID-তে সংরক্ষিত হয়েছে। এখন Health ID থেকেই এই তালিকা আবার খুলতে পারবেন।");
+      setSaveMessage("Health ID-তে সংরক্ষিত হয়েছে।");
       setHistory((prev) => {
         const others = prev.filter((item) => item.id !== parsed.id);
         return [parsed, ...others].slice(0, 15);
       });
     } catch {
-      setSaveError("Health ID-তে সংরক্ষণ করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।");
+      setSaveError("সংরক্ষণ করা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।");
     } finally {
       setSaving(false);
     }
@@ -292,7 +289,7 @@ export function TestJachaiWorkspace() {
     try {
       if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
         await navigator.share({ title: "টেস্ট যাচাই", text });
-        setShareStatus("সারসংক্ষেপ শেয়ার করা হয়েছে।");
+        setShareStatus("শেয়ার করা হয়েছে।");
         return;
       }
     } catch (err: any) {
@@ -300,9 +297,9 @@ export function TestJachaiWorkspace() {
     }
     try {
       await navigator.clipboard.writeText(text);
-      setShareStatus("সারসংক্ষেপ কপি হয়েছে — যেকোনো জায়গায় পেস্ট করে পাঠাতে পারেন।");
+      setShareStatus("সারসংক্ষেপ কপি হয়েছে।");
     } catch {
-      setShareStatus("কপি করা যায়নি। নিচের প্রিন্ট/PDF অপশন ব্যবহার করুন।");
+      setShareStatus("কপি করা যায়নি। প্রিন্ট / PDF ব্যবহার করুন।");
     }
   }, [analysis, includedIds]);
 
@@ -328,12 +325,16 @@ export function TestJachaiWorkspace() {
   const isEmpty = Boolean(analysis && analysis.tests.length === 0);
 
   return (
-    <div className="min-h-full w-full overflow-x-hidden bg-white text-slate-900" lang="bn" data-testid="test-jachai-page">
+    <div
+      className="tj-font min-h-full w-full overflow-x-hidden bg-white text-slate-900"
+      lang="bn"
+      data-testid="test-jachai-page"
+    >
       <div className="mx-auto w-full max-w-[1120px] px-4 pb-28 pt-5 sm:px-6 sm:pt-8 md:pb-12">
         {/* Header */}
         <header className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
           <div className="flex min-w-0 items-start gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-sky-200 bg-sky-50 text-sky-800">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-sky-200 bg-sky-50 text-sky-800">
               <ClipboardCheck size={22} aria-hidden="true" />
             </span>
             <div className="min-w-0">
@@ -347,7 +348,7 @@ export function TestJachaiWorkspace() {
             <button
               type="button"
               onClick={handleScanAnother}
-              className="inline-flex h-11 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-[13px] font-semibold text-slate-800 hover:bg-slate-50"
+              className="inline-flex h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-[13px] font-semibold text-slate-800 hover:bg-slate-50"
             >
               <ScanLine size={16} aria-hidden="true" /> নতুন স্ক্যান
             </button>
@@ -361,19 +362,16 @@ export function TestJachaiWorkspace() {
               role="status"
               aria-live="polite"
               data-testid="loading-skeleton"
-              className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-5"
+              className="rounded-2xl border border-slate-200 bg-slate-50 px-5 py-6"
             >
               <div className="flex items-center gap-2.5">
                 <Loader2 size={20} className="animate-spin text-sky-700" aria-hidden="true" />
                 <p className="text-[15px] font-semibold text-slate-800">{PROGRESS_STEPS[progressStep]}</p>
               </div>
-              <p className="mt-1 text-[12px] text-slate-500">
-                একটু অপেক্ষা করুন — প্রেসক্রিপশনটি পড়ে টেস্টগুলো আলাদা করা হচ্ছে।
-              </p>
               <div className="mt-4 space-y-2.5" aria-hidden="true">
-                <div className="h-14 animate-pulse rounded-md border border-slate-200 bg-white" />
-                <div className="h-14 animate-pulse rounded-md border border-slate-200 bg-white" />
-                <div className="h-14 animate-pulse rounded-md border border-slate-200 bg-white" />
+                <div className="h-14 animate-pulse rounded-xl border border-slate-200 bg-white" />
+                <div className="h-14 animate-pulse rounded-xl border border-slate-200 bg-white" />
+                <div className="h-14 animate-pulse rounded-xl border border-slate-200 bg-white" />
               </div>
             </div>
           )}
@@ -383,7 +381,7 @@ export function TestJachaiWorkspace() {
             <div
               role="alert"
               data-testid="error-state"
-              className="rounded-lg border border-red-200 border-l-4 border-l-red-700 bg-red-50 px-4 py-5"
+              className="rounded-2xl border border-red-200 border-l-4 border-l-red-700 bg-red-50 px-5 py-5"
             >
               <div className="flex items-start gap-3">
                 <AlertTriangle size={20} className="mt-0.5 shrink-0 text-red-700" aria-hidden="true" />
@@ -398,7 +396,7 @@ export function TestJachaiWorkspace() {
                         else setError(null);
                       }}
                       data-testid="retry-button"
-                      className="inline-flex h-11 items-center gap-2 rounded-lg bg-red-700 px-4 text-[13px] font-semibold text-white hover:bg-red-800"
+                      className="inline-flex h-11 items-center gap-2 rounded-xl bg-red-700 px-4 text-[13px] font-semibold text-white hover:bg-red-800"
                     >
                       <RefreshCw size={15} aria-hidden="true" /> আবার চেষ্টা করুন
                     </button>
@@ -408,7 +406,7 @@ export function TestJachaiWorkspace() {
                         setError(null);
                         handleScanAnother();
                       }}
-                      className="inline-flex h-11 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-[13px] font-semibold text-slate-700 hover:bg-slate-50"
+                      className="inline-flex h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-[13px] font-semibold text-slate-700 hover:bg-slate-50"
                     >
                       নতুন প্রেসক্রিপশন
                     </button>
@@ -421,16 +419,15 @@ export function TestJachaiWorkspace() {
           {/* Upload / scan panel */}
           {!loading && !analysis && !error && (
             <section aria-label="প্রেসক্রিপশন স্ক্যান" data-testid="upload-panel" className="space-y-4">
-              <div className="rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-7 text-center">
-                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700">
+              <div className="rounded-3xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center">
+                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700">
                   <Upload size={22} aria-hidden="true" />
                 </span>
-                <h2 className="mt-3 text-[17px] font-bold text-slate-900">প্রেসক্রিপশনের ছবি আপলোড করুন</h2>
-                <p className="mx-auto mt-1 max-w-[460px] text-[13px] leading-relaxed text-slate-600">
-                  ডাক্তারের প্রেসক্রিপশনের স্পষ্ট ছবি বা PDF দিন। আমরা প্রতিটি টেস্ট আলাদা করে সহজ বাংলায় সাজিয়ে
-                  দেব — কোনটা করতেই হবে, কোনটা দরকার আছে, আর কোনটা নিয়ে ডাক্তারের সাথে কথা বলবেন।
+                <h2 className="mt-3 text-[17px] font-bold text-slate-900">প্রেসক্রিপশনের ছবি দিন</h2>
+                <p className="mx-auto mt-1 max-w-[420px] text-[13px] leading-relaxed text-slate-600">
+                  স্পষ্ট ছবি বা PDF দিন — টেস্টগুলো সহজ বাংলায় সাজিয়ে দেব।
                 </p>
-                <p className="mt-1 text-[12px] text-slate-500">JPG, PNG, WEBP বা PDF · সর্বোচ্চ ১৫ MB</p>
+                <p className="mt-1 text-[12px] text-slate-500">JPG, PNG, PDF · সর্বোচ্চ ১৫ MB</p>
                 <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                   <input
                     ref={fileInputRef}
@@ -449,7 +446,7 @@ export function TestJachaiWorkspace() {
                     onClick={() => fileInputRef.current?.click()}
                     disabled={uploading}
                     data-testid="choose-file"
-                    className="inline-flex h-11 items-center gap-2 rounded-lg bg-sky-700 px-5 text-[14px] font-semibold text-white hover:bg-sky-800 disabled:opacity-60"
+                    className="inline-flex h-11 items-center gap-2 rounded-xl bg-sky-700 px-5 text-[14px] font-semibold text-white hover:bg-sky-800 disabled:opacity-60"
                   >
                     <Upload size={16} aria-hidden="true" /> প্রেসক্রিপশন বেছে নিন
                   </button>
@@ -457,21 +454,18 @@ export function TestJachaiWorkspace() {
                     type="button"
                     onClick={() => setShowTextInput((v) => !v)}
                     aria-expanded={showTextInput}
-                    className="inline-flex h-11 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-[14px] font-semibold text-slate-800 hover:bg-slate-50"
+                    className="inline-flex h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-[14px] font-semibold text-slate-800 hover:bg-slate-50"
                   >
-                    <FileText size={16} aria-hidden="true" /> লেখা দিয়ে যাচাই করুন
+                    <FileText size={16} aria-hidden="true" /> লেখা দিয়ে যাচাই
                   </button>
                 </div>
               </div>
 
               {showTextInput && (
-                <div className="rounded-lg border border-slate-200 bg-white p-4">
+                <div className="rounded-2xl border border-slate-200 bg-white p-4">
                   <label htmlFor="tj-text-input" className="block text-[14px] font-semibold text-slate-800">
-                    প্রেসক্রিপশনের টেস্টের অংশটুকু লিখুন বা পেস্ট করুন
+                    টেস্টের অংশটুকু লিখুন বা পেস্ট করুন
                   </label>
-                  <p className="mt-1 text-[12px] text-slate-500">
-                    উদাহরণ: Investigations: CBC, HbA1c, Lipid Profile
-                  </p>
                   <textarea
                     id="tj-text-input"
                     data-testid="raw-text-input"
@@ -479,26 +473,24 @@ export function TestJachaiWorkspace() {
                     onChange={(e) => setTextInput(e.target.value)}
                     rows={5}
                     maxLength={15000}
-                    className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-[16px] leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                    className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-[16px] leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-200"
                     placeholder="Investigations:&#10;- CBC&#10;- HbA1c&#10;- Lipid Profile"
                   />
                   <button
                     type="button"
                     onClick={handleTextSubmit}
                     data-testid="analyze-text"
-                    className="mt-3 inline-flex h-11 items-center gap-2 rounded-lg bg-sky-700 px-5 text-[14px] font-semibold text-white hover:bg-sky-800"
+                    className="mt-3 inline-flex h-11 items-center gap-2 rounded-xl bg-sky-700 px-5 text-[14px] font-semibold text-white hover:bg-sky-800"
                   >
                     <ClipboardList size={16} aria-hidden="true" /> যাচাই করুন
                   </button>
                 </div>
               )}
 
-              <div className="flex items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
-                <Info size={16} className="mt-0.5 shrink-0 text-slate-600" aria-hidden="true" />
+              <div className="flex items-start gap-2.5 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+                <Info size={16} className="mt-0.5 shrink-0 text-slate-500" aria-hidden="true" />
                 <p className="text-[12px] leading-relaxed text-slate-600">
-                  এই টুল কোনো রোগ নির্ণয় করে না, ওষুধ বা ডোজ বদলায় না, আর কোনো টেস্ট অপ্রয়োজনীয় বলে না। কোনো টেস্ট
-                  করবেন কি না, সেই সিদ্ধান্ত সবসময় আপনার ডাক্তারের। আপনার প্রেসক্রিপশন আপনার অ্যাকাউন্টেই সুরক্ষিত
-                  থাকে।
+                  এই টুল রোগ নির্ণয় করে না। কোনো টেস্ট করবেন কি না, সিদ্ধান্ত আপনার ডাক্তারের।
                 </p>
               </div>
             </section>
@@ -508,37 +500,36 @@ export function TestJachaiWorkspace() {
           {!loading && isEmpty && analysis && (
             <div data-testid="empty-state" className="space-y-4">
               {analysis.emergencyFlag && (
-                <div className="flex items-start gap-3 rounded-lg border border-red-300 border-l-4 border-l-red-700 bg-red-50 px-4 py-3 text-[14px] text-red-900">
+                <div className="flex items-start gap-3 rounded-2xl border border-red-300 border-l-4 border-l-red-700 bg-red-50 px-4 py-3 text-[14px] text-red-900">
                   <AlertTriangle size={20} className="mt-0.5 shrink-0 text-red-700" aria-hidden="true" />
                   <p>{analysis.emergencyMessageBn || "দ্রুত জরুরি চিকিৎসা নিন অথবা ৯৯৯-এ কল করুন।"}</p>
                 </div>
               )}
-              <div className="rounded-lg border border-slate-200 bg-slate-50 px-5 py-8 text-center">
-                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600">
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 px-5 py-8 text-center">
+                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600">
                   <ClipboardList size={22} aria-hidden="true" />
                 </span>
-                <h2 className="mt-3 text-[18px] font-bold text-slate-900">এই প্রেসক্রিপশনে কোনো টেস্ট পাওয়া যায়নি</h2>
-                <p className="mx-auto mt-1 max-w-[480px] text-[14px] leading-relaxed text-slate-600">
-                  প্রেসক্রিপশনে শুধু ওষুধ বা পরামর্শ থাকতে পারে। ওষুধের তালিকা ও সেবনবিধি দেখতে চ্যাটে প্রেসক্রিপশনটি
-                  আপলোড করুন, অথবা আরেকটি প্রেসক্রিপশন স্ক্যান করুন।
+                <h2 className="mt-3 text-[18px] font-bold text-slate-900">এই প্রেসক্রিপশনে কোনো টেস্ট নেই</h2>
+                <p className="mx-auto mt-1 max-w-[420px] text-[14px] leading-relaxed text-slate-600">
+                  শুধু ওষুধের প্রেসক্রিপশনে টেস্ট থাকে না। ওষুধের তালিকা চ্যাটে দেখতে পারেন।
                 </p>
                 <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                   <button
                     type="button"
                     onClick={handleScanAnother}
-                    className="inline-flex h-11 items-center gap-2 rounded-lg bg-sky-700 px-4 text-[14px] font-semibold text-white hover:bg-sky-800"
+                    className="inline-flex h-11 items-center gap-2 rounded-xl bg-sky-700 px-4 text-[14px] font-semibold text-white hover:bg-sky-800"
                   >
-                    <ScanLine size={16} aria-hidden="true" /> আরেকটি প্রেসক্রিপশন স্ক্যান করুন
+                    <ScanLine size={16} aria-hidden="true" /> নতুন স্ক্যান
                   </button>
                   <Link
                     href="/chat"
-                    className="inline-flex h-11 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-[14px] font-semibold text-slate-800 hover:bg-slate-50"
+                    className="inline-flex h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-[14px] font-semibold text-slate-800 hover:bg-slate-50"
                   >
                     <MessageSquare size={16} aria-hidden="true" /> চ্যাটে দেখুন
                   </Link>
                 </div>
               </div>
-              <p className="rounded-lg border border-slate-300 bg-slate-50 px-4 py-3 text-[13px] leading-relaxed text-slate-800">
+              <p className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-[13px] leading-relaxed text-slate-800">
                 এই তালিকা শুধু বোঝার জন্য। কোন টেস্ট করবেন বা বাদ দেবেন, সেই সিদ্ধান্ত সবসময় আপনার ডাক্তারের।
               </p>
             </div>
@@ -563,15 +554,19 @@ export function TestJachaiWorkspace() {
 
           {/* History */}
           {!loading && history.length > 0 && (
-            <section aria-labelledby="tj-history-heading" data-testid="history-list" className="mt-8 border-t border-slate-200 pt-5">
+            <section
+              aria-labelledby="tj-history-heading"
+              data-testid="history-list"
+              className="mt-8 border-t border-slate-200 pt-5"
+            >
               <div className="flex items-center gap-2">
                 <History size={17} className="text-slate-600" aria-hidden="true" />
                 <h2 id="tj-history-heading" className="text-[16px] font-bold text-slate-900">
-                  আগের স্ক্যানগুলো
+                  আগের স্ক্যান
                 </h2>
                 <span className="text-[12px] text-slate-500">({toBnDigits(history.length)}টি)</span>
               </div>
-              <ul className="mt-3 divide-y divide-slate-200 rounded-lg border border-slate-200">
+              <ul className="mt-3 divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200">
                 {history.map((item) => {
                   const counts = summarizeCounts(item.tests);
                   return (
@@ -579,16 +574,16 @@ export function TestJachaiWorkspace() {
                       <button
                         type="button"
                         onClick={() => openHistoryItem(item.id)}
-                        className="flex min-h-11 w-full items-center justify-between gap-3 px-3 py-3 text-left hover:bg-slate-50 sm:px-4"
+                        className="flex min-h-11 w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-slate-50"
                       >
                         <span className="min-w-0">
                           <span className="block text-[13px] font-semibold text-slate-900">
                             {formatDateBn(item.createdAt)}
-                            {item.savedToHealthId ? " · Health ID-তে সংরক্ষিত" : ""}
+                            {item.savedToHealthId ? " · সংরক্ষিত" : ""}
                           </span>
                           <span className="mt-0.5 block text-[12px] text-slate-600">
-                            মোট {toBnDigits(item.tests.length)}টি টেস্ট · করতেই হবে {toBnDigits(counts.must)}টি ·
-                            দরকার আছে {toBnDigits(counts.needed)}টি
+                            {toBnDigits(item.tests.length)}টি টেস্ট · করতেই হবে {toBnDigits(counts.must)} · দরকার আছে{" "}
+                            {toBnDigits(counts.needed)}
                           </span>
                         </span>
                         <ChevronRight size={17} className="shrink-0 text-slate-500" aria-hidden="true" />

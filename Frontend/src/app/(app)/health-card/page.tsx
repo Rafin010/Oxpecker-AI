@@ -489,7 +489,7 @@ export default function HealthCardPage() {
               { key: "card" as const, label: "Digital Card", icon: CreditCard },
               { key: "history" as const, label: "Visit History", icon: Calendar },
               { key: "medications" as const, label: "Active Medications", icon: Pill },
-              { key: "tests" as const, label: "টেস্ট যাচাই", icon: ClipboardCheck },
+              { key: "tests" as const, label: "Test Jachai", icon: ClipboardCheck },
             ].map(({ key, label, icon: Icon }) => (
               <button
                 key={key}
@@ -961,80 +961,62 @@ export default function HealthCardPage() {
               >
                 <div className="flex items-center justify-between pb-3 border-b border-slate-200/80">
                   <div>
-                    <h3 className="text-base font-semibold text-slate-900 tracking-tight">
-                      টেস্ট যাচাই — Saved Test Lists
-                    </h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      Prescription test lists you saved to your Health ID. Open one to see the same grouped list again.
-                    </p>
+                    <h3 className="text-base font-semibold text-slate-900 tracking-tight">Test Jachai</h3>
+                    <p className="text-xs text-slate-500 mt-0.5">Saved test lists</p>
                   </div>
-                  <span className="text-xs font-medium text-slate-600 bg-slate-100 px-2.5 py-1 rounded-[6px] tabular-nums shrink-0">
-                    {savedTestAnalyses.length} Saved
+                  <span className="text-xs font-medium text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg tabular-nums shrink-0">
+                    {savedTestAnalyses.length} saved
                   </span>
                 </div>
 
                 {testAnalysesLoading ? (
                   <div className="flex items-center justify-center gap-2 py-12 text-sm text-slate-500">
                     <Loader2 size={16} className="animate-spin" />
-                    <span>Loading saved test lists…</span>
+                    <span>Loading…</span>
                   </div>
                 ) : savedTestAnalyses.length === 0 ? (
-                  <div className="text-center py-16 text-slate-400 bg-white border border-slate-200/80 rounded-xl p-8">
+                  <div className="text-center py-16 text-slate-400 bg-white border border-slate-200/80 rounded-2xl p-8">
                     <ClipboardCheck size={36} className="mx-auto mb-3 opacity-30 text-slate-500" />
-                    <p className="font-semibold text-slate-700 text-sm">
-                      এখনো কোনো টেস্টের তালিকা সেভ করা হয়নি
-                    </p>
-                    <p className="text-xs text-slate-400 mt-1">
-                      প্রেসক্রিপশন স্ক্যান করে তালিকা তৈরি করুন, তারপর &ldquo;Save to Health ID&rdquo; চাপুন।
-                    </p>
+                    <p className="font-semibold text-slate-700 text-sm">কোনো তালিকা সংরক্ষিত নেই</p>
                     <Link
                       href="/test-jachai"
-                      className="inline-flex items-center gap-1.5 mt-4 px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition-colors min-h-[44px]"
+                      className="inline-flex items-center gap-1.5 mt-4 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition-colors min-h-[44px]"
                     >
                       <ClipboardCheck size={15} />
-                      <span>টেস্ট যাচাই খুলুন</span>
+                      <span>Test Jachai খুলুন</span>
                     </Link>
                   </div>
                 ) : (
                   savedTestAnalyses.map((analysis) => {
                     const counts = countByPriority(analysis.tests.map((t) => t.priority));
-                    const includedCount = Array.isArray(analysis.includedTestIds)
-                      ? analysis.includedTestIds.length
-                      : counts.must + counts.needed;
                     return (
                       <Link
                         key={analysis.id}
                         href={`/test-jachai?id=${encodeURIComponent(analysis.id)}`}
                         data-testid={`health-test-analysis-${analysis.id}`}
-                        className="block bg-white border border-slate-200/80 hover:border-slate-300/90 rounded-xl p-4 sm:p-5 transition-colors"
+                        className="block bg-white border border-slate-200/80 hover:border-slate-300/90 rounded-2xl p-4 sm:p-5 transition-colors"
                       >
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="flex items-start gap-3.5 min-w-0">
-                            <div className="w-10 h-10 rounded-[10px] bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3.5 min-w-0">
+                            <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
                               <ClipboardCheck size={19} />
                             </div>
                             <div className="min-w-0">
                               <h4 className="font-semibold text-slate-900 text-[15px]">
-                                {toBnDigits(analysis.tests.length)}টি টেস্টের তালিকা
+                                {toBnDigits(analysis.tests.length)}টি টেস্ট
                               </h4>
-                              <p className="text-xs text-slate-500 mt-0.5">
-                                {formatDateBn(analysis.createdAt)}
-                                {analysis.chiefComplaint ? ` · ${analysis.chiefComplaint}` : ""}
-                              </p>
-                              <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                                <span className="text-[11px] font-medium text-red-800 bg-red-50 border border-red-200 px-2 py-0.5 rounded-[6px]">
+                              <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                                <span className="text-[11px] font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
                                   করতেই হবে {toBnDigits(counts.must)}
                                 </span>
-                                <span className="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-[6px]">
+                                <span className="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md">
                                   দরকার আছে {toBnDigits(counts.needed)}
                                 </span>
-                                <span className="text-[11px] font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded-[6px]">
-                                  তালিকায় আছে {toBnDigits(includedCount)}টি
-                                </span>
+                                <span className="text-[11px] text-slate-500">{formatDateBn(analysis.createdAt)}</span>
                               </div>
                             </div>
                           </div>
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 shrink-0 mt-1">
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 shrink-0">
                             <span>খুলুন</span>
                             <ArrowRight size={14} />
                           </span>

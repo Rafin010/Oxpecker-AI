@@ -1,8 +1,8 @@
 {
   "success": true,
   "data": {
-    "id": "rxtest-ec8f7d9cdeb04653",
-    "prescriptionId": "rxtest-ec8f7d9cdeb04653",
+    "id": "rxtest-cff4e7cf8bf64340",
+    "prescriptionId": "rxtest-cff4e7cf8bf64340",
     "patientId": "usr-pat-01",
     "tests": [
       {
@@ -153,7 +153,7 @@
     ],
     "medicines": [],
     "disclaimerBn": "এই তালিকা শুধু বোঝার জন্য। কোন টেস্ট করবেন বা বাদ দেবেন, সেই সিদ্ধান্ত সবসময় আপনার ডাক্তারের।",
-    "createdAt": "2026-12-18T17:17:02.935Z",
+    "createdAt": "2026-12-18T17:48:36.907Z",
     "chiefComplaint": "Fever and cough for 3 days, known diabetes, generalized fatigue.",
     "diagnosis": "Acute upper respiratory tract infection",
     "patientAge": null,
