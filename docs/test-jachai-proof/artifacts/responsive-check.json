@@ -1,0 +1,75 @@
+{
+  "overflowChecks": [
+    {
+      "width": 320,
+      "innerWidth": 320,
+      "docScrollWidth": 320,
+      "bodyScrollWidth": 320,
+      "overflowX": false
+    },
+    {
+      "width": 360,
+      "innerWidth": 360,
+      "docScrollWidth": 360,
+      "bodyScrollWidth": 360,
+      "overflowX": false
+    },
+    {
+      "width": 390,
+      "innerWidth": 390,
+      "docScrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "overflowX": false
+    },
+    {
+      "width": 768,
+      "innerWidth": 768,
+      "docScrollWidth": 768,
+      "bodyScrollWidth": 768,
+      "overflowX": false
+    },
+    {
+      "width": 1440,
+      "innerWidth": 1440,
+      "docScrollWidth": 1440,
+      "bodyScrollWidth": 1440,
+      "overflowX": false
+    }
+  ],
+  "toggleTargets": [
+    {
+      "w": 44,
+      "h": 44
+    },
+    {
+      "w": 44,
+      "h": 44
+    },
+    {
+      "w": 44,
+      "h": 44
+    }
+  ],
+  "actionButtons": [
+    {
+      "id": "save-health-id",
+      "h": 44,
+      "w": 185
+    },
+    {
+      "id": "print-pdf",
+      "h": 44,
+      "w": 120
+    },
+    {
+      "id": "share-summary",
+      "h": 44,
+      "w": 91
+    },
+    {
+      "id": "scan-another",
+      "h": 44,
+      "w": 113
+    }
+  ]
+}

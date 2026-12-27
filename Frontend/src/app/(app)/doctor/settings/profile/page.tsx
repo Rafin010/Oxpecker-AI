@@ -1,13 +1,12 @@
 "use client";
 
-import { useState, useRef, useEffect, useMemo } from "react";
-import { mockDoctorProfile } from "@/lib/doctorMockData";
-import { 
+import { useState, useRef, useEffect, useMemo, useCallback } from "react";
+import {
   Camera, Save,
   Phone, Globe, Link,
   UploadCloud, FileText,
   Clock, CheckCircle2, Lock,
-  User, IdCard, BadgeCheck
+  User, IdCard, BadgeCheck, Building2, GraduationCap, MapPin
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast, Toaster } from "sonner";
@@ -15,20 +14,53 @@ import { ImageUploadCropper } from "@/components/shared/ImageUploadCropper";
 import { useAuth } from "@/context/AuthContext";
 import { apiDeleteAvatar, apiGetProfile, apiUpdateProfile, apiUploadAvatar } from "@/lib/api";
 
+const BASE_SPECIALIZATIONS = [
+  "Cardiology",
+  "Dermatology",
+  "ENT",
+  "Endocrinology",
+  "General Medicine",
+  "General Practice",
+  "Gynaecology",
+  "Gynecology",
+  "Hepatology",
+  "Internal Medicine",
+  "Nephrology",
+  "Neurology",
+  "Oncology",
+  "Ophthalmology",
+  "Orthopedics",
+  "Pediatrics",
+  "Psychiatry",
+  "Surgery",
+  "Urology",
+];
+
 export default function ProfileSettingsPage() {
   const { user, updateUser, refreshUser } = useAuth();
 
-  // --- Form State ---
+  // --- Form State (hydrated strictly from PostgreSQL / authenticated user) ---
   const [formData, setFormData] = useState({
-    ...mockDoctorProfile,
-    gender: "Male",
-    phone: "+880 1711-000000",
-    whatsapp: "+880 1711-000000",
-    facebook: "facebook.com/dr.fazlul",
-    linkedin: "linkedin.com/in/drfazlul",
-    avatar: mockDoctorProfile.avatar,
+    name: user?.name || "",
+    gender: user?.gender || "Male",
+    phone: user?.phone || "",
+    specialization: user?.specialty || "General Medicine",
+    hospitalName: user?.hospital_name || "",
+    qualification: user?.qualification || "",
+    experienceYears: "",
+    address: user?.address || "",
+    bio: "",
+    consultationFee: "",
+    bmdcRegNo: user?.bmdcRegNo || "",
+    bmdcStatus: user?.bmdcStatus || "none",
+    whatsapp: "",
+    facebook: "",
+    linkedin: "",
+    avatar: user?.image || "/images/signup-doctor.png",
+    verificationDocument: "",
   });
 
+  const [isLoadingProfile, setIsLoadingProfile] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
 
   // --- Identity ID State ---
@@ -37,7 +69,7 @@ export default function ProfileSettingsPage() {
   const [idFile, setIdFile] = useState<File | null>(null);
   const idInputRef = useRef<HTMLInputElement>(null);
 
-  const loadDoctorData = async () => {
+  const loadDoctorData = useCallback(async () => {
     try {
       const res = await apiGetProfile();
       const prof = res?.data?.profile;
@@ -45,46 +77,62 @@ export default function ProfileSettingsPage() {
       if (prof) {
         setFormData((prev) => ({
           ...prev,
-          name: prof.name || prev.name,
-          phone: prof.phone ?? prev.phone,
-          specialization: prof.specialty || prev.specialization,
-          gender: prof.gender || prev.gender,
-          bio: prof.bio ?? prev.bio,
+          name: prof.name ?? prev.name,
+          phone: prof.phone ?? "",
+          specialization: prof.specialty || prev.specialization || "General Medicine",
+          hospitalName: prof.hospital_name ?? "",
+          qualification: prof.qualification ?? "",
+          experienceYears:
+            prof.experience_years !== undefined && prof.experience_years !== null
+              ? String(prof.experience_years)
+              : "",
+          address: prof.address ?? "",
+          gender: prof.gender || "Male",
+          bio: prof.bio ?? "",
           consultationFee:
             prof.consultation_fee !== undefined && prof.consultation_fee !== null
               ? String(prof.consultation_fee)
-              : prev.consultationFee,
-          avatar: prof.image || prev.avatar,
-          whatsapp: docMeta.whatsapp ?? prev.whatsapp,
-          facebook: docMeta.facebook ?? prev.facebook,
-          linkedin: docMeta.linkedin ?? prev.linkedin,
+              : "",
+          bmdcRegNo: prof.bmdcRegNo ?? "",
+          bmdcStatus: prof.bmdcStatus ?? "none",
+          avatar: prof.image || "/images/signup-doctor.png",
+          whatsapp: docMeta.whatsapp ?? "",
+          facebook: docMeta.facebook ?? "",
+          linkedin: docMeta.linkedin ?? "",
         }));
         if (docMeta.idType) setIdType(docMeta.idType);
         if (docMeta.idStatus) setIdStatus(docMeta.idStatus);
       }
-    } catch {}
-  };
+    } catch {
+      toast.error("Failed to load doctor profile from server.");
+    } finally {
+      setIsLoadingProfile(false);
+    }
+  }, []);
 
   // --- Load Authoritative PostgreSQL State ---
   useEffect(() => {
     if (user?.email) {
       void loadDoctorData();
+    } else {
+      setIsLoadingProfile(false);
     }
-  }, [user?.email]);
+  }, [user?.email, loadDoctorData]);
+
+  const specializationOptions = useMemo(() => {
+    const current = (formData.specialization || "").trim();
+    if (current && !BASE_SPECIALIZATIONS.includes(current)) {
+      return [current, ...BASE_SPECIALIZATIONS];
+    }
+    return BASE_SPECIALIZATIONS;
+  }, [formData.specialization]);
 
   // --- Calculate Verification Score (Adjusted for Profile Only) ---
   const verificationScore = useMemo(() => {
     let score = 0;
-
-    // Basic Info: 30%
     if (formData.name && formData.specialization && formData.bio && formData.gender) score += 30;
-
-    // Contact Info: 30%
-    if (formData.consultationFee && formData.phone && (formData.facebook || formData.linkedin)) score += 30;
-
-    // ID Verification: 40%
-    if (idStatus === "pending" || idStatus === "verified") score += 40;
-
+    if (formData.consultationFee && formData.phone && (formData.hospitalName || formData.facebook || formData.linkedin)) score += 30;
+    if (idStatus === "pending" || idStatus === "verified" || formData.bmdcStatus === "verified") score += 40;
     return score;
   }, [formData, idStatus]);
 
@@ -103,6 +151,10 @@ export default function ProfileSettingsPage() {
         phone: formData.phone,
         gender: formData.gender,
         specialty: formData.specialization,
+        hospital_name: formData.hospitalName,
+        qualification: formData.qualification,
+        experience_years: formData.experienceYears,
+        address: formData.address,
         bio: formData.bio,
         consultation_fee: formData.consultationFee,
         profileMeta: {
@@ -123,6 +175,8 @@ export default function ProfileSettingsPage() {
           phone: p.phone,
           gender: p.gender,
           specialty: p.specialty,
+          hospital_name: p.hospital_name,
+          address: p.address,
           image: p.image,
         });
       }
@@ -178,11 +232,14 @@ export default function ProfileSettingsPage() {
   const isGreen = verificationScore >= 90;
   const isYellow = verificationScore >= 40 && verificationScore < 90;
 
-  const specializations = [
-    "Cardiology", "Dermatology", "Neurology", "Orthopedics", 
-    "Pediatrics", "Psychiatry", "General Practice", "Gynecology",
-    "Oncology", "Urology", "Endocrinology", "Ophthalmology"
-  ];
+  if (isLoadingProfile) {
+    return (
+      <div className="space-y-6 animate-pulse pb-20">
+        <div className="h-28 rounded-[24px] bg-white border border-slate-200" />
+        <div className="h-96 rounded-[24px] bg-white border border-slate-200" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8 animate-fade-in-up pb-20">
@@ -266,7 +323,7 @@ export default function ProfileSettingsPage() {
                   onClick={async () => {
                     try {
                       await apiDeleteAvatar();
-                      setFormData(prev => ({ ...prev, avatar: mockDoctorProfile.avatar }));
+                      setFormData(prev => ({ ...prev, avatar: "/images/signup-doctor.png" }));
                       await refreshUser();
                       await loadDoctorData();
                       toast.success("Custom photo removed.");
@@ -319,15 +376,55 @@ export default function ProfileSettingsPage() {
                     onChange={(e) => setFormData({...formData, specialization: e.target.value})}
                     className="w-full h-[48px] bg-slate-50 border border-slate-300 rounded-xl px-4 text-[14px] text-slate-700 focus:outline-none focus:border-[#2F80ED] focus:bg-white transition-all"
                   >
-                    {specializations.map(spec => (
+                    {specializationOptions.map(spec => (
                       <option key={spec} value={spec}>{spec}</option>
                     ))}
                   </select>
                 </div>
 
+                <div className="md:col-span-1">
+                  <label className="block text-[13px] font-semibold text-slate-500 mb-1.5 ml-1 flex items-center gap-1.5">
+                    <Building2 size={14} className="text-slate-400" /> Hospital / Chamber
+                  </label>
+                  <input 
+                    type="text" 
+                    placeholder="e.g. Dhaka Central Specialized Hospital"
+                    value={formData.hospitalName}
+                    onChange={(e) => setFormData({...formData, hospitalName: e.target.value})}
+                    className="w-full h-[48px] bg-slate-50 border border-slate-300 rounded-xl px-4 text-[14px] text-slate-700 focus:outline-none focus:border-[#2F80ED] focus:bg-white transition-all"
+                  />
+                </div>
+
+                <div className="md:col-span-1">
+                  <label className="block text-[13px] font-semibold text-slate-500 mb-1.5 ml-1 flex items-center gap-1.5">
+                    <GraduationCap size={14} className="text-slate-400" /> Qualifications
+                  </label>
+                  <input 
+                    type="text" 
+                    placeholder="e.g. MBBS, FCPS, MD"
+                    value={formData.qualification}
+                    onChange={(e) => setFormData({...formData, qualification: e.target.value})}
+                    className="w-full h-[48px] bg-slate-50 border border-slate-300 rounded-xl px-4 text-[14px] text-slate-700 focus:outline-none focus:border-[#2F80ED] focus:bg-white transition-all"
+                  />
+                </div>
+
+                <div className="md:col-span-1">
+                  <label className="block text-[13px] font-semibold text-slate-500 mb-1.5 ml-1 flex items-center gap-1.5">
+                    <MapPin size={14} className="text-slate-400" /> Practice Address / BMDC: {formData.bmdcRegNo || "Pending"}
+                  </label>
+                  <input 
+                    type="text" 
+                    placeholder="Chamber area, Dhaka"
+                    value={formData.address}
+                    onChange={(e) => setFormData({...formData, address: e.target.value})}
+                    className="w-full h-[48px] bg-slate-50 border border-slate-300 rounded-xl px-4 text-[14px] text-slate-700 focus:outline-none focus:border-[#2F80ED] focus:bg-white transition-all"
+                  />
+                </div>
+
                 <div className="md:col-span-3">
                   <label className="block text-[13px] font-semibold text-slate-500 mb-1.5 ml-1">Professional Bio</label>
                   <textarea 
+                    placeholder="Write your clinical experience, special interests, and consultation approach..."
                     value={formData.bio}
                     onChange={(e) => setFormData({...formData, bio: e.target.value})}
                     className="w-full min-h-[100px] bg-slate-50 border border-slate-300 rounded-xl p-4 text-[14px] text-slate-700 focus:outline-none focus:border-[#2F80ED] focus:bg-white transition-all resize-none"

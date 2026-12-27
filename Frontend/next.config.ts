@@ -81,7 +81,7 @@ const nextConfig: NextConfig = {
           {
             key: "Content-Security-Policy",
             value:
-              "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; frame-src 'self' https://www.youtube.com https://calendar.google.com; font-src 'self' data: https:;",
+              "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' wss: https: http://localhost:* http://127.0.0.1:*; frame-src 'self' https://www.youtube.com https://calendar.google.com https://docs.google.com; font-src 'self' data: https:;",
           },
         ],
       },

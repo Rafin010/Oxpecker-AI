@@ -1,5 +1,5 @@
 from sqlalchemy import Column, Integer, String, Boolean, Float, Text, JSON
-from app.core.database import Base
+from app.models.base import Base
 
 class Doctor(Base):
     __tablename__ = "doctors"

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isVoiceAssistantEnabled } from "@/lib/voice/flags";
 import { isAnyTtsConfigured, synthesizeWithFallback } from "@/lib/voice/tts-provider";
 import { brainProviderChain } from "@/lib/voice/brain";
+import { nearestKnownBangladeshAreaLabel } from "@/lib/voice/doctor-search";
 import {
   checkDailyCaps,
   createVoiceSession,
@@ -87,6 +88,12 @@ export async function POST(req: NextRequest) {
       userLng: num(body?.lng),
       trackMemory: false,
     });
+    if (session.userLat != null && session.userLng != null) {
+      session.locationText =
+        typeof body?.locationText === "string" && body.locationText.trim()
+          ? body.locationText.trim().slice(0, 80)
+          : nearestKnownBangladeshAreaLabel(session.userLat, session.userLng);
+    }
     session.lang = "bn";
     session.transcript.push(...conversationHistory);
     console.info(`[Oxpecker Voice] session session=${session.id} engine=gemini-live model=gemini-3.1-flash-live-preview voice=Aoede thread=${conversationId ? "bound" : "none"} history=${conversationHistory.length}`);
@@ -96,6 +103,8 @@ export async function POST(req: NextRequest) {
         configured: true,
         sessionId: session.id,
         startedAt: session.startedAt,
+        locationShared: session.userLat != null && session.userLng != null,
+        locationLabel: session.locationText,
         greeting: "",
         greetingKind: "live",
         limits: { maxSessionSeconds: VOICE_LIMITS.maxSessionSeconds, warnAtSeconds: VOICE_LIMITS.warnAtSeconds },

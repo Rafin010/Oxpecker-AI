@@ -3,9 +3,10 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { Search, Plus, MessageSquare, History, Settings, User, MoreHorizontal, LogOut, Stethoscope, Building2, Pill, Apple, FileText, Calendar, Bookmark, Cpu, BarChart3, ScrollText, Trash2, X as XIcon } from "lucide-react";
+import { Search, Plus, MessageSquare, History, Settings, User, MoreHorizontal, LogOut, Stethoscope, Building2, Pill, Apple, FileText, Calendar, Bookmark, Cpu, BarChart3, ScrollText, Trash2, ClipboardCheck, X as XIcon } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useChatHistory } from "@/context/ChatHistoryContext";
+import { getChatSessionUrl, isChatRoute } from "@/lib/chat-crypto";
 import { useMemo } from "react";
 
 export function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
@@ -18,6 +19,7 @@ export function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
     { icon: Stethoscope, label: "Doctors", href: "/doctors" },
     { icon: Building2, label: "Hospitals", href: "/hospitals" },
     { icon: Pill, label: "Medicines", href: "/medicines" },
+    { icon: ClipboardCheck, label: "Test Jachai", href: "/test-jachai" },
     { icon: Apple, label: "Nutrition", href: "/nutrition" },
     { icon: FileText, label: "Reports", href: "/reports" },
     { icon: Calendar, label: "Appointments", href: "/appointments" },
@@ -102,10 +104,8 @@ export function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
 
           <button 
             onClick={() => {
-              createNewThread("New Chat");
-              if (pathname !== "/chat") {
-                router.push("/chat");
-              }
+              const newId = createNewThread("New Chat");
+              router.push(getChatSessionUrl(newId));
               onClose();
             }}
             className="flex items-center justify-between w-full h-12 px-3 bg-slate-50 hover:bg-slate-100 rounded-xl text-slate-700 transition-colors group mt-2"
@@ -158,13 +158,14 @@ export function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
                       key={chat.id}
                       onClick={() => {
                         switchThread(chat.id);
-                        if (pathname !== "/chat") {
-                          router.push("/chat");
+                        const targetUrl = getChatSessionUrl(chat.id);
+                        if (pathname !== targetUrl) {
+                          router.push(targetUrl);
                         }
                         onClose();
                       }}
                       className={`group flex items-center justify-between h-10 px-2.5 rounded-[10px] cursor-pointer text-sm transition-colors ${
-                        activeThreadId === chat.id && pathname === "/chat"
+                        activeThreadId === chat.id && isChatRoute(pathname)
                           ? "bg-[#ececec] text-[#0d0d0d] font-medium"
                           : "text-[#0d0d0d]/80 hover:bg-[#f2f2f2] hover:text-[#0d0d0d]"
                       }`}
@@ -173,7 +174,12 @@ export function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
                       <button 
                         onClick={(e) => {
                           e.stopPropagation();
+                          const remaining = threads.find((t) => t.id !== chat.id);
+                          const wasActive = activeThreadId === chat.id;
                           deleteThread(chat.id);
+                          if (wasActive && isChatRoute(pathname)) {
+                            router.replace(remaining ? getChatSessionUrl(remaining.id) : "/chat");
+                          }
                         }}
                         className="opacity-0 group-hover:opacity-100 text-slate-500 hover:text-red-500 transition-opacity p-1 rounded-md hover:bg-red-50"
                       >

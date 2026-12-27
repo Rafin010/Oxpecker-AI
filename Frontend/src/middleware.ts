@@ -60,6 +60,7 @@ export const config = {
     "/health-card/:path*",
     "/patient/:path*",
     "/reports/:path*",
+    "/test-jachai/:path*",
     "/saved/:path*",
   ],
 };

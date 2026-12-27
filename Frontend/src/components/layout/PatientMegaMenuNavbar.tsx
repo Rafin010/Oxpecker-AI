@@ -17,7 +17,8 @@ import {
   HeartPulse,
   Plus,
   Grid,
-  PhoneCall
+  PhoneCall,
+  ClipboardCheck
 } from "lucide-react";
 import { isVoiceAssistantEnabled } from "@/lib/voice/flags";
 import { requestVoiceCallOpen } from "@/lib/voice/call-events";
@@ -25,6 +26,7 @@ import { FaPhoneIcon } from "@/components/icons/FaPhoneIcon";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
 import { useChatHistory } from "@/context/ChatHistoryContext";
+import { getChatSessionUrl, isChatRoute } from "@/lib/chat-crypto";
 import { MessageMedicalIcon } from "@/components/icons/MessageMedicalIcon";
 
 export function PatientMegaMenuNavbar() {
@@ -56,6 +58,13 @@ export function PatientMegaMenuNavbar() {
 
   // Items moved inside More dropdown as requested by user
   const moreDropdownItems = [
+    {
+      label: "Test Jachai",
+      href: "/test-jachai",
+      icon: ClipboardCheck,
+      color: "bg-sky-100 text-sky-700",
+      desc: "প্রেসক্রিপশনের টেস্ট ও খরচের হিসাব"
+    },
     {
       label: "Hospitals & Beds",
       href: "/hospitals",
@@ -132,8 +141,8 @@ export function PatientMegaMenuNavbar() {
         {/* New Chat Button */}
         <button
           onClick={() => {
-            createNewThread("New Chat");
-            router.push("/chat");
+            const newId = createNewThread("New Chat");
+            router.push(getChatSessionUrl(newId));
           }}
           className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full btn-clay text-xs font-extrabold shrink-0"
           title="Start a New AI Health Chat"
@@ -145,7 +154,10 @@ export function PatientMegaMenuNavbar() {
         {/* Primary Direct Links */}
         <nav className="flex items-center gap-1 bg-slate-100/80 p-1 rounded-full border border-slate-200/70 shadow-2xs">
           {primaryLinks.map((link) => {
-            const isActive = pathname === link.href || (link.href !== "/chat" && pathname.startsWith(link.href));
+            const isActive =
+              link.href === "/chat"
+                ? isChatRoute(pathname)
+                : pathname === link.href || pathname.startsWith(link.href);
             const Icon = link.icon;
             
             return (
@@ -223,7 +235,7 @@ export function PatientMegaMenuNavbar() {
 
       {/* 2. Voice Call pill (flag-gated) + User Profile Link */}
       <div className="flex items-center gap-3 shrink-0">
-        {isVoiceAssistantEnabled() && pathname === "/chat" && (
+        {isVoiceAssistantEnabled() && isChatRoute(pathname) && (
           <button
             type="button"
             onClick={requestVoiceCallOpen}

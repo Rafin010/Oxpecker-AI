@@ -652,3 +652,50 @@ model HmsBed {
 
   @@index([organizationId, status])
 }
+
+model DiagnosticTestPrice {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  nameEn      String
+  nameBn      String?
+  aliases     Json?
+  department  String?
+  minPriceBdt Int
+  maxPriceBdt Int
+  sourceName  String
+  isVerified  Boolean  @default(true)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([nameEn])
+  @@index([isActive, isVerified])
+}
+
+model PrescriptionTestAnalysis {
+  id                 String   @id @default(uuid())
+  ownerId            String   @db.VarChar(191)
+  healthPassCardId   String?  @db.VarChar(191)
+  medicalDocumentId  String?  @db.VarChar(191)
+  organizationId     String   @default("org-default") @db.VarChar(191)
+  patientAge         Int?
+  patientSex         String?  @db.VarChar(32)
+  chiefComplaint     String?  @db.Text
+  diagnosis          String?  @db.Text
+  testsJson          Json
+  medicinesJson      Json
+  includedTestIds    Json?
+  imageQuality       Json?
+  rawOcrText         String?  @db.Text
+  provider           String?  @db.VarChar(128)
+  emergencyFlag      Boolean  @default(false)
+  emergencyMessageBn String?  @db.Text
+  disclaimerBn       String   @db.Text
+  savedToHealthId    Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([ownerId, createdAt])
+  @@index([healthPassCardId])
+  @@index([medicalDocumentId])
+}

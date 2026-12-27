@@ -60,18 +60,43 @@ export default function BookingPage({ params }: { params: Promise<{ id: string }
   }, [user]);
 
   useEffect(() => {
+    let active = true;
     const rawId = resolvedParams.id;
     const doc = findDoctorBySlugOrId(mockDoctors, rawId);
-    // SAFETY: never substitute another doctor's profile for an unknown ID.
     if (doc) {
       setDoctor(doc);
+      setDoctorNotFound(false);
       const canonicalSlug = getDoctorSlug(doc);
       if (rawId !== canonicalSlug && typeof window !== "undefined") {
         window.history.replaceState(null, "", `/doctors/${canonicalSlug}/book${window.location.search}`);
       }
-    } else {
-      setDoctorNotFound(true);
+      return () => {
+        active = false;
+      };
     }
+
+    fetch(`/api/doctors/${encodeURIComponent(rawId)}`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active) return;
+        if (data?.doctor) {
+          setDoctor(data.doctor);
+          setDoctorNotFound(false);
+          const canonicalSlug = data.canonicalSlug || getDoctorSlug(data.doctor);
+          if (rawId !== canonicalSlug && typeof window !== "undefined") {
+            window.history.replaceState(null, "", `/doctors/${canonicalSlug}/book${window.location.search}`);
+          }
+        } else {
+          setDoctorNotFound(true);
+        }
+      })
+      .catch(() => {
+        if (active) setDoctorNotFound(true);
+      });
+
+    return () => {
+      active = false;
+    };
   }, [resolvedParams.id]);
 
   if (doctorNotFound) {

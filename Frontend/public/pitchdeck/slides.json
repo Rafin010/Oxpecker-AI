@@ -1,0 +1,126 @@
+{
+  "count": 11,
+  "slides": [
+    {
+      "index": 1,
+      "src": "/pitchdeck/slide-01.webp",
+      "width": 1920,
+      "height": 1080,
+      "leftColor": "#e8f1fa",
+      "rightColor": "#f3f8fb",
+      "edgeColor": "#f5f9fb",
+      "glowColor": "#dde7ec",
+      "isLight": true
+    },
+    {
+      "index": 2,
+      "src": "/pitchdeck/slide-02.webp",
+      "width": 1920,
+      "height": 1080,
+      "leftColor": "#eaeef4",
+      "rightColor": "#d2d5d2",
+      "edgeColor": "#dee6eb",
+      "glowColor": "#807765",
+      "isLight": true
+    },
+    {
+      "index": 3,
+      "src": "/pitchdeck/slide-03.webp",
+      "width": 1920,
+      "height": 1080,
+      "leftColor": "#d6d6d6",
+      "rightColor": "#f7f7fa",
+      "edgeColor": "#d5dce2",
+      "glowColor": "#867e7a",
+      "isLight": true
+    },
+    {
+      "index": 4,
+      "src": "/pitchdeck/slide-04.webp",
+      "width": 1920,
+      "height": 1080,
+      "leftColor": "#ebf1f7",
+      "rightColor": "#f6f9fc",
+      "edgeColor": "#dae1e7",
+      "glowColor": "#7597c5",
+      "isLight": true
+    },
+    {
+      "index": 5,
+      "src": "/pitchdeck/slide-05.webp",
+      "width": 1920,
+      "height": 1080,
+      "leftColor": "#d6d7d6",
+      "rightColor": "#ebeef0",
+      "edgeColor": "#dee4ea",
+      "glowColor": "#7b716d",
+      "isLight": true
+    },
+    {
+      "index": 6,
+      "src": "/pitchdeck/slide-06.webp",
+      "width": 1920,
+      "height": 1080,
+      "leftColor": "#f2f6f9",
+      "rightColor": "#e1ddd8",
+      "edgeColor": "#d9e0e6",
+      "glowColor": "#5f6881",
+      "isLight": true
+    },
+    {
+      "index": 7,
+      "src": "/pitchdeck/slide-07.webp",
+      "width": 1920,
+      "height": 1080,
+      "leftColor": "#f3f6fa",
+      "rightColor": "#dadcdb",
+      "edgeColor": "#dce3e9",
+      "glowColor": "#7b7e78",
+      "isLight": true
+    },
+    {
+      "index": 8,
+      "src": "/pitchdeck/slide-08.webp",
+      "width": 1920,
+      "height": 1080,
+      "leftColor": "#ecf3f9",
+      "rightColor": "#f5f9fb",
+      "edgeColor": "#dfe5eb",
+      "glowColor": "#cdd4dd",
+      "isLight": true
+    },
+    {
+      "index": 9,
+      "src": "/pitchdeck/slide-09.webp",
+      "width": 1920,
+      "height": 1080,
+      "leftColor": "#d5e3f2",
+      "rightColor": "#d7e5f4",
+      "edgeColor": "#dbe2e7",
+      "glowColor": "#1060c0",
+      "isLight": true
+    },
+    {
+      "index": 10,
+      "src": "/pitchdeck/slide-10.webp",
+      "width": 1920,
+      "height": 1080,
+      "leftColor": "#dfe8f2",
+      "rightColor": "#e0e8f3",
+      "edgeColor": "#e0e6eb",
+      "glowColor": "#275aa8",
+      "isLight": true
+    },
+    {
+      "index": 11,
+      "src": "/pitchdeck/slide-11.webp",
+      "width": 1920,
+      "height": 1080,
+      "leftColor": "#d9e5f2",
+      "rightColor": "#e5ecf5",
+      "edgeColor": "#eef5f9",
+      "glowColor": "#174da0",
+      "isLight": true
+    }
+  ]
+}

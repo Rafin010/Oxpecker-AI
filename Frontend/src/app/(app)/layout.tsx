@@ -6,6 +6,7 @@ import { ContextPanel } from "@/components/chat/ContextPanel";
 import { Menu } from "lucide-react";
 import { FaPhoneIcon } from "@/components/icons/FaPhoneIcon";
 import { isVoiceAssistantEnabled } from "@/lib/voice/flags";
+import { isChatRoute } from "@/lib/chat-crypto";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import Image from "next/image";
@@ -42,7 +43,8 @@ export default function AppLayout({
   // once so every element has a stable key before rendering under AppLayout.
   const routeChildren = Children.toArray(children);
   // Voice call entry point: chat page only, behind the feature flag (flag OFF = header unchanged).
-  const showVoiceCall = pathname === "/chat" && isVoiceAssistantEnabled();
+  const isChat = isChatRoute(pathname);
+  const showVoiceCall = isChat && isVoiceAssistantEnabled();
 
   useEffect(() => {
     const openVoiceCall = () => {
@@ -99,7 +101,7 @@ export default function AppLayout({
             
             {/* Mobile & Tablet Header (Visible < lg) */}
             {!isSpecialRoute && (
-              <header className="lg:hidden absolute top-0 left-0 right-0 h-14 bg-white/80 backdrop-blur-md border-b border-slate-200 flex items-center justify-between px-4 z-[60] shadow-sm">
+              <header className={`lg:hidden absolute top-0 left-0 right-0 h-14 backdrop-blur-md border-b border-slate-200 flex items-center justify-between px-4 z-[60] shadow-sm transition-colors ${voiceCallOpen ? "bg-white" : "bg-white/80"}`}>
                 <button 
                   onClick={() => setMobileMenuOpen(true)}
                   className="p-2 -ml-2 text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
@@ -176,11 +178,11 @@ export default function AppLayout({
 
             {/* Dynamic Page Content */}
             <main className={`flex-1 flex flex-col relative ${
-              pathname === "/chat"
+              isChat
                 ? "overflow-hidden pt-14 lg:pt-0 2xl:pt-0 pb-0"
                 : (!isSpecialRoute ? "overflow-y-auto custom-scrollbar pt-14 lg:pt-0 2xl:pt-0 pb-16 md:pb-0" : "")
             }`}>
-              {!isSpecialRoute && pathname !== "/chat" && (!user?.role || user.role === "patient") && (
+              {!isSpecialRoute && !isChat && (!user?.role || user.role === "patient") && (
                 <HealthPassActivationBanner />
               )}
               {routeChildren}
@@ -188,7 +190,7 @@ export default function AppLayout({
           </div>
 
           {/* Right Context Panel (Conditional 360px) */}
-          {pathname === "/chat" && contextPanelOpen && (
+          {isChat && contextPanelOpen && (
             <ContextPanel 
               isOpen={contextPanelOpen} 
               onClose={() => setContextPanelOpen(false)}
