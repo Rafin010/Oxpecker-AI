@@ -344,9 +344,27 @@ export function liveSystemInstruction(session: VoiceSession): string {
   // Gemini Live speaks to the caller directly and must never receive that
   // structured-output contract.
   const base = brainSystem(session, "", "spoken");
+  const hasGps = session.userLat != null && session.userLng != null;
+  const locationState = hasGps
+    ? `GPS_SHARED (lat=${session.userLat!.toFixed(4)}, lng=${session.userLng!.toFixed(4)})${session.locationText ? `, area=${session.locationText}` : ""}`
+    : session.locationText
+      ? `AREA_SHARED (${session.locationText})`
+      : "NOT_SHARED";
+
+  const liveToolRules = [
+    `CALLER LOCATION STATUS: ${locationState}.`,
+    "EXACT DATABASE SPECIALITIES: Cardiology, Dermatology, ENT, Endocrinology, General Medicine, Gynaecology, Hepatology, Laparoscopic, Medicine, Nephrology, Neurology, Oncology, Ophthalmology, Pediatric, Psychiatry, Surgery, Urology.",
+    "REAL DOCTOR DATABASE & BOOKING WORKFLOW (MANDATORY):",
+    "1. NEVER give generic hospital names (e.g. 'পঙ্গু হাসপাতাল', 'ঢাকা মেডিকেল') or generic advice like 'একজন অর্থোপেডিক বিশেষজ্ঞ দেখান' without calling `find_nearby_doctors` first.",
+    "2. Whenever the caller describes symptoms or asks which doctor to see, IMMEDIATELY call `find_nearby_doctors` passing BOTH `symptom` (in their words) and the best matching `speciality` from the exact list above (plus `areaText` if they mentioned a place).",
+    "3. If `find_nearby_doctors` returns `LOCATION_REQUIRED` (meaning neither GPS nor area is shared yet), do NOT invent or name any doctor or hospital. Warmly ask the caller in Bengali to tap 'লোকেশন শেয়ার করুন' on screen or say their neighborhood name.",
+    "4. Once `find_nearby_doctors` returns `DOCTORS_FOUND`, ALWAYS recommend `bestDoctor` (rank 1 — chosen from the real database for nearest proximity, lowest fee, and strong rating). Speak the doctor's EXACT name, degree/speciality, hospital/chamber name, distance in km, fee in Bengali Taka, and available time slot, then say: 'আপনি এই ডাক্তারটা নিতে পারেন—আমি কি এখনই বুক করে দেব?'",
+    "5. ONLY call `book_doctor_appointment` with the exact `doctorId` from `bestDoctor` and `confirmed: true` AFTER the caller explicitly agrees ('হ্যাঁ', 'বুক করে দাও', 'করুন', 'ঠিক আছে নিন'). Once `book_doctor_appointment` returns `BOOKED`, read back the doctor's name, hospital, time slot, fee, and booking reference in Bengali and say the Booking Pass is now shown right on their screen.",
+  ].join("\n");
+
   const liveVoiceRules =
     "VOICE ENGINE RULES: Speak in a natural, warm, calm female voice with organic human pacing, pitch variation, and brief breathing pauses. Keep spoken replies concise (1–4 natural sentences unless asked for detail) and never read out markdown, bullet points, or symbols. Never use robotic clichés like 'As an AI' or repeat generic openers like 'Okay'/'Sure'. Speak naturally in conversational Bengali (বাংলা) smoothly mixed with everyday English terms, or match the user's spoken language.";
-  return `${base}\n${liveVoiceRules}`;
+  return `${base}\n${liveToolRules}\n${liveVoiceRules}`;
 }
 
 /** The transcript already ends with the caller's latest words. */

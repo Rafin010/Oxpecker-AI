@@ -8,13 +8,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, Loader2, Mic, MicOff, PhoneOff, Volume1, Volume2, VolumeX, WifiOff } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Loader2, MapPin, Mic, MicOff, PhoneOff, Volume1, Volume2, VolumeX, WifiOff } from "lucide-react";
 import { FaPhoneIcon } from "@/components/icons/FaPhoneIcon";
 import { useAuth } from "@/context/AuthContext";
 import { useChatHistory } from "@/context/ChatHistoryContext";
 import { useVoiceRecorder } from "./useVoiceRecorder";
-import { useGeminiLive } from "./useGeminiLive";
+import { useGeminiLive, type LiveDoctorOption } from "./useGeminiLive";
 import { useVoiceAudio, b64ToBlob, type PlayOutcome } from "./useVoiceAudio";
 import { useSpeechToText } from "../VoiceInput";
 import { VoiceWaveform } from "./VoiceWaveform";
@@ -163,7 +164,7 @@ export function VoiceCallScreen({
   onClose,
   onBookingComplete,
   // "modal": the standalone call screen. "page": same-page call overlay;
-  // mobile uses a full-screen transparent call surface over the live chat.
+  // mobile switches to a dedicated opaque WhatsApp-style call page hiding chat underneath.
   variant = "modal",
 }: {
   open: boolean;
@@ -201,6 +202,13 @@ export function VoiceCallScreen({
   const [webSpeechMode, setWebSpeechMode] = useState(false);
   const [inCall, setInCall] = useState(false);
   const [elapsed, setElapsed] = useState(0);
+  const [locationShared, setLocationShared] = useState(false);
+  const [locationLabel, setLocationLabel] = useState<string | null>(null);
+  const [locationPrompted, setLocationPrompted] = useState(false);
+  const [locationBusy, setLocationBusy] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
+  const [recommendedDoctors, setRecommendedDoctors] = useState<LiveDoctorOption[]>([]);
+  const [bookedSlip, setBookedSlip] = useState<VoiceSlipData | null>(null);
   /** Set only when the call ended WITHOUT the caller pressing END (time up,
    *  server-side close): a short summary with the same clock as the header. */
   const [ended, setEnded] = useState<{ seconds: number } | null>(null);
@@ -284,7 +292,29 @@ export function VoiceCallScreen({
       setP("listening");
     } else if (event.type === "turnComplete") setP("listening");
     else if (event.type === "transcription") pushLine(event.role, event.text);
-    else if (event.type === "error") {
+    else if (event.type === "location_required") {
+      setLocationPrompted(true);
+      setLocationError(null);
+    } else if (event.type === "location_updated") {
+      if (event.lat != null && event.lng != null) {
+        geoRef.current = { lat: event.lat, lng: event.lng };
+      }
+      setLocationShared(true);
+      if (event.label) setLocationLabel(event.label);
+      setLocationPrompted(false);
+      setLocationError(null);
+    } else if (event.type === "doctor_options") {
+      setRecommendedDoctors(event.doctors);
+    } else if (event.type === "booking_complete") {
+      const slip: VoiceSlipData = event.slip;
+      setBookedSlip(slip);
+      setRecommendedDoctors([]);
+      onBookingCompleteRef.current(slip);
+      pushLine(
+        "assistant",
+        `বুকিং নিশ্চিত হয়েছে: ${slip.doctorName} (${slip.hospital}) · ফি ৳${slip.fee} · সময়: ${slip.slotLabel} · রেফারেন্স: ${slip.reference}`
+      );
+    } else if (event.type === "error") {
       console.error(`[Oxpecker Voice] code=${event.code}`);
       pushLine("assistant", "লাইভ ভয়েস সংযোগে সমস্যা হয়েছে। কল শেষ করে আবার চেষ্টা করুন।");
       setErrorInfo({
@@ -805,6 +835,13 @@ export function VoiceCallScreen({
     setWarned(false);
     failuresRef.current = 0;
     geoRef.current = null;
+    setLocationShared(false);
+    setLocationLabel(null);
+    setLocationPrompted(false);
+    setLocationBusy(false);
+    setLocationError(null);
+    setRecommendedDoctors([]);
+    setBookedSlip(null);
     setWebSpeechMode(false);
     setAssistantLine("");
     lastSpokenRef.current = null;
@@ -819,7 +856,20 @@ export function VoiceCallScreen({
     setEnded(null);
     setP("connecting");
 
-    // 1) Microphone — asked once, in context.
+    // 1) Request browser GPS right away (wait briefly so fast/granted coords go into session start,
+    //    and keep listening in case caller clicks Allow a few seconds after call opens).
+    const geoPromise: Promise<{ lat: number; lng: number } | null> =
+      typeof navigator !== "undefined" && navigator.geolocation
+        ? new Promise((resolve) => {
+            navigator.geolocation.getCurrentPosition(
+              (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+              () => resolve(null),
+              { enableHighAccuracy: true, timeout: 8000, maximumAge: 60_000 }
+            );
+          })
+        : Promise.resolve(null);
+
+    // 2) Microphone — asked once, in context.
     const mic = await recorder.open();
     if (!isLive(id)) return;
     if (mic !== "open" && (mic === "denied" || mic === "unavailable" || mic === "unsupported")) {
@@ -836,7 +886,18 @@ export function VoiceCallScreen({
       return;
     }
 
-    // 2) Create a server session for the native audio WebSocket.
+    // Check briefly if browser GPS resolved cleanly; do not stall session creation if user hasn't tapped Allow yet.
+    const initialGeo = await Promise.race([
+      geoPromise,
+      new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 1600)),
+    ]);
+    if (!isLive(id)) return;
+    if (initialGeo) {
+      geoRef.current = initialGeo;
+      setLocationShared(true);
+    }
+
+    // 3) Create a server session for the native audio WebSocket.
     let data: Record<string, any> = {};
     let failedStatus: number | null = null;
     try {
@@ -847,6 +908,7 @@ export function VoiceCallScreen({
           liveEngine: true,
           patientName: userName,
           phone: userPhone,
+          ...(initialGeo ? { lat: initialGeo.lat, lng: initialGeo.lng } : {}),
           consentToStoreTranscript: false,
           conversationId: activeThreadIdRef.current,
           conversationHistory: (activeThreadRef.current?.messages || [])
@@ -882,6 +944,12 @@ export function VoiceCallScreen({
     }
 
     sessionIdRef.current = data.sessionId;
+    if (data.locationShared) {
+      setLocationShared(true);
+      if (typeof data.locationLabel === "string" && data.locationLabel) {
+        setLocationLabel(data.locationLabel);
+      }
+    }
     // Anchor the timer ONCE, to the server's session clock. Counting from the
     // button press would overstate the call by the mic prompt and the network
     // round trip; counting from here matches what the server enforces.
@@ -910,6 +978,14 @@ export function VoiceCallScreen({
       await live.connect(sessionIdRef.current!, micStream);
       if (isLive(id)) {
         setP("listening");
+        if (!initialGeo) {
+          void geoPromise.then((lateGeo) => {
+            if (!lateGeo || !isLive(id) || geoRef.current) return;
+            geoRef.current = lateGeo;
+            setLocationShared(true);
+            live.sendLocation(lateGeo.lat, lateGeo.lng);
+          });
+        }
       }
     } catch (error) {
       if (!isLive(id)) return;
@@ -921,6 +997,45 @@ export function VoiceCallScreen({
       setP("error");
     }
   }, [endCall, live, notifyEnd, recorder, setP, speakErrorLine, userName, userPhone]);
+
+  const handleShareLocation = useCallback(async (): Promise<void> => {
+    if (locationBusy) return;
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setLocationError("এই ব্রাউজারে লোকেশন সাপোর্ট নেই—মুখে আপনার এলাকার নাম বলুন।");
+      return;
+    }
+    setLocationBusy(true);
+    setLocationError(null);
+    const coords = await new Promise<{ lat: number; lng: number } | null>((resolve) => {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+        () => resolve(null),
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 60_000 }
+      );
+    });
+    setLocationBusy(false);
+    if (!coords) {
+      setLocationError("লোকেশন অনুমতি মেলেনি—মুখে আপনার এলাকার নাম বলুন (যেমন: ধানমন্ডি, মিরপুর)।");
+      return;
+    }
+    geoRef.current = coords;
+    const sentOverSocket = live.sendLocation(coords.lat, coords.lng);
+    if (!sentOverSocket && sessionIdRef.current) {
+      const res = await fetch("/api/ai/voice/live-tool", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: sessionIdRef.current,
+          action: "update_location",
+          args: { lat: coords.lat, lng: coords.lng },
+        }),
+      }).catch(() => null);
+      const locData = await res?.json().catch(() => null);
+      if (locData?.locationText) setLocationLabel(locData.locationText);
+    }
+    setLocationShared(true);
+    setLocationPrompted(false);
+  }, [live, locationBusy]);
 
   /** One tap — shown ONLY when the browser itself blocked audio (autoplay policy). */
   const handleTap = useCallback(async (): Promise<void> => {
@@ -1212,24 +1327,88 @@ export function VoiceCallScreen({
           <p className="text-[22px] font-bold tabular-nums leading-tight text-slate-800" aria-label="কত সময় ধরে কল চলছে">
             {mm}:{ss}
           </p>
+          {inCall && (
+            <div className="pointer-events-auto mt-2 flex flex-col items-center gap-1.5">
+              {locationShared ? (
+                <span className="inline-flex items-center gap-1.5 rounded-[10px] border border-emerald-200 bg-white px-3 py-1 text-xs font-semibold text-emerald-700">
+                  <MapPin size={13} />
+                  {locationLabel ? `লোকেশন: ${locationLabel}` : "লোকেশন যুক্ত হয়েছে"}
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void handleShareLocation()}
+                  disabled={locationBusy}
+                  className={`inline-flex items-center gap-1.5 rounded-[10px] border px-3.5 py-1.5 text-xs font-semibold transition-colors disabled:opacity-60 ${
+                    locationPrompted
+                      ? "border-sky-400 bg-sky-50 text-sky-800"
+                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                  }`}
+                >
+                  <MapPin size={14} />
+                  {locationBusy ? "লোকেশন নেওয়া হচ্ছে…" : "লোকেশন শেয়ার করুন"}
+                </button>
+              )}
+              {locationError && <p className="max-w-xs text-[11px] font-medium text-amber-700">{locationError}</p>}
+            </div>
+          )}
+          {inCall && bookedSlip && (
+            <div className="pointer-events-auto mt-2.5 w-[310px] rounded-[10px] border border-emerald-200 bg-white p-3 text-left">
+              <p className="flex items-center gap-1.5 text-xs font-bold text-emerald-700">
+                <CheckCircle2 size={14} />
+                বুকিং পাস তৈরি হয়েছে · {bookedSlip.reference}
+              </p>
+              <p className="mt-1 truncate text-xs font-bold text-slate-900">{bookedSlip.doctorName}</p>
+              <p className="truncate text-[11px] text-slate-600">
+                {bookedSlip.hospital} · ৳{bookedSlip.fee} · {bookedSlip.slotLabel}
+              </p>
+              <Link
+                href={`/voice-slip/${encodeURIComponent(bookedSlip.appointmentId)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-2 flex h-9 w-full items-center justify-center rounded-lg bg-[#25D366] text-xs font-bold text-white hover:bg-[#1fb855]"
+              >
+                বুকিং পাস দেখুন / প্রিন্ট করুন
+              </Link>
+            </div>
+          )}
         </div>
         <div
-          className="pointer-events-auto mx-auto hidden w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white/95 px-4 text-slate-900 shadow-lg backdrop-blur-md max-[768px]:fixed max-[768px]:inset-0 max-[768px]:flex max-[768px]:rounded-none max-[768px]:border-0 max-[768px]:bg-transparent max-[768px]:px-5 max-[768px]:shadow-none max-[768px]:backdrop-blur-none"
+          data-testid="mobile-voice-call-page"
+          className="pointer-events-auto mx-auto hidden w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white/95 px-4 text-slate-900 shadow-lg backdrop-blur-md max-[768px]:fixed max-[768px]:inset-0 max-[768px]:flex max-[768px]:max-w-none max-[768px]:justify-between max-[768px]:rounded-none max-[768px]:border-0 max-[768px]:bg-[#F8FAFC] max-[768px]:px-4 max-[768px]:shadow-none max-[768px]:backdrop-blur-none max-[768px]:[animation:oxpeckerCallSwitch_220ms_ease-out]"
           style={{
-            bottom: 0,
-            maxHeight: "100dvh",
             paddingTop: "max(1rem, env(safe-area-inset-top))",
             paddingBottom: "max(1rem, env(safe-area-inset-bottom))",
           }}
         >
-          <div className="hidden shrink-0 items-center gap-3 rounded-2xl border border-slate-200 bg-white/90 px-4 py-3 text-slate-900 shadow-sm max-[768px]:flex" style={{ marginTop: "max(3.5rem, env(safe-area-inset-top))" }}>
-            <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-white">
-              <Image src="/images/Oxpecker_icon.png" alt="Oxpecker AI" fill sizes="48px" className="object-contain p-1.5" />
+          <div className="hidden shrink-0 items-center gap-3 rounded-[10px] border border-slate-200 bg-white px-3.5 py-2.5 text-slate-900 shadow-none max-[768px]:flex">
+            <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-100 text-sm font-bold text-slate-700">
+              {user?.image ? (
+                <Image src={user.image} alt={userName || "User"} fill sizes="40px" className="object-cover" />
+              ) : (
+                <span>{(userName || "U").trim().charAt(0).toUpperCase()}</span>
+              )}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-base font-bold leading-tight">Oxpecker AI</p>
-              <p className="mt-0.5 text-xs font-medium text-slate-500">{inCall ? "কল চলছে" : "সংযোগ হচ্ছে"}</p>
+              <p className="truncate text-[15px] font-bold leading-tight text-slate-900">
+                {userName || "Patient"}
+              </p>
+              <p className="mt-0.5 text-xs font-medium text-slate-500">
+                {ended && !inCall ? "কল শেষ" : inCall ? "কল চলছে" : "সংযোগ হচ্ছে"}
+              </p>
             </div>
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  ended && !inCall
+                    ? "bg-slate-400"
+                    : phase === "error"
+                    ? "bg-amber-500"
+                    : "bg-[#25D366] animate-pulse"
+                }`}
+              />
+              {ended && !inCall ? "শেষ" : inCall ? "লাইভ" : "কানেক্টিং"}
+            </span>
           </div>
           {/* Desktop header clock; the compact mobile card omits identity text. */}
           <div className="flex shrink-0 items-center gap-3 border-b border-slate-200 pb-3 max-[768px]:hidden">
@@ -1250,47 +1429,138 @@ export function VoiceCallScreen({
             </div>
           </div>
 
-          {/* The voice block stays fixed above the controls. Live transcript is
-              written into the existing chat thread behind this transparent overlay. */}
-          <div className="flex min-h-0 flex-col items-center justify-center py-1 max-[768px]:flex-1">
+          {/* Mobile switched WhatsApp-style call stage (opaque page; chat stays hidden behind). */}
+          <div className="flex min-h-0 flex-col items-center justify-center py-2 max-[768px]:flex-1">
             {ended && !inCall ? (
-              <div className="max-h-[20dvh] overflow-y-auto max-[768px]:w-full">{body}</div>
+              <div className="w-full max-w-sm rounded-[10px] border border-slate-200 bg-white p-5 shadow-none max-[768px]:overflow-y-auto">{body}</div>
             ) : phase === "emergency" && emergency ? (
-              <div className="w-full text-center text-sm font-semibold text-red-700" role="alert">
-                <p>{emergency.condition}</p>
-                <a href={`tel:${emergency.callNumber}`} className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-lg bg-red-600 px-4 text-white">
+              <div className="w-full max-w-sm rounded-[10px] border border-red-200 bg-white p-5 text-center text-sm font-semibold text-red-700 shadow-none" role="alert">
+                <p className="text-base font-bold">{emergency.condition}</p>
+                <a href={`tel:${emergency.callNumber}`} className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-red-600 px-5 font-bold text-white">
                   <FaPhoneIcon size={15} /> ৯৯৯-এ কল করুন
                 </a>
               </div>
             ) : phase === "error" && errorInfo ? (
-              <p className="mb-1 text-center text-xs font-medium text-amber-800" role="status">{errorInfo.title}</p>
+              <div className="w-full max-w-sm rounded-[10px] border border-amber-200 bg-white p-4 shadow-none" role="status">
+                <ErrorPanel info={errorInfo} onRetry={() => void start()} />
+              </div>
             ) : null}
-            {!(ended && !inCall) && (
-              <>
-                <p className="text-center text-sm font-medium text-slate-700" aria-live="polite">{statusText}</p>
+            {!(ended && !inCall) && !(phase === "error" && errorInfo) && (
+              <div className="flex flex-col items-center">
+                {/* Flat minimal caller emblem on mobile */}
+                <div className="relative mb-5 hidden items-center justify-center max-[768px]:flex">
+                  {waveActive && (
+                    <span
+                      className={`absolute h-28 w-28 rounded-full opacity-20 animate-ping ${
+                        phase === "speaking" ? "bg-sky-400" : "bg-[#25D366]"
+                      }`}
+                    />
+                  )}
+                  <div
+                    className={`relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-2 bg-white shadow-none transition-colors ${
+                      muted
+                        ? "border-rose-300"
+                        : phase === "speaking"
+                        ? "border-sky-400"
+                        : inCall
+                        ? "border-[#25D366]"
+                        : "border-slate-200"
+                    }`}
+                  >
+                    <Image src="/images/Oxpecker_icon.png" alt="Oxpecker AI" fill sizes="96px" className="object-contain p-3.5" />
+                  </div>
+                </div>
+
+                <p className="text-center text-sm font-semibold text-slate-700 max-[768px]:text-[17px]" aria-live="polite">
+                  {statusText}
+                </p>
                 {phase === "connecting" && (
-                  <p className="mt-0.5 flex items-center justify-center gap-1.5 text-xs font-medium text-slate-500">
+                  <p className="mt-1 flex items-center justify-center gap-1.5 text-xs font-medium text-slate-500">
                     <Loader2 size={13} className="animate-spin" /> মাইক্রোফোন চালু হচ্ছে…
                   </p>
                 )}
-                <div className="mt-1.5">
+                <div className="mt-2.5">
                   <VoiceWaveform
                     level={waveformLevel}
                     active={waveActive}
                     color={phase === "speaking" ? "bg-sky-500" : "bg-[#25D366]"}
                   />
                 </div>
-                <p className={`mt-1 text-center text-sm font-bold tabular-nums ${nearEnd ? "text-red-600" : "text-slate-700"}`} aria-label="কত সময় ধরে কল চলছে">
-                  {mm}:{ss}{nearEnd && <span className="ml-2">সময় প্রায় শেষ</span>}
+                <p
+                  className={`mt-2 text-center text-sm font-bold tabular-nums max-[768px]:text-[24px] max-[768px]:tracking-tight ${
+                    nearEnd ? "text-red-600" : "text-slate-800"
+                  }`}
+                  aria-label="কত সময় ধরে কল চলছে"
+                >
+                  {mm}:{ss}{nearEnd && <span className="ml-2 text-xs">সময় প্রায় শেষ</span>}
                 </p>
-              </>
+
+                {inCall && (
+                  <div className="mt-3 w-full max-w-[310px] text-center">
+                    {locationShared ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-[10px] border border-emerald-200 bg-white px-3 py-1.5 text-xs font-semibold text-emerald-700 shadow-none">
+                        <MapPin size={13} />
+                        {locationLabel ? `লোকেশন: ${locationLabel}` : "লোকেশন যুক্ত হয়েছে"}
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => void handleShareLocation()}
+                        disabled={locationBusy}
+                        className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[10px] border px-4 py-2 text-xs font-semibold shadow-none transition-colors disabled:opacity-60 ${
+                          locationPrompted
+                            ? "border-sky-400 bg-sky-50 text-sky-800"
+                            : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                        }`}
+                      >
+                        <MapPin size={14} />
+                        {locationBusy ? "লোকেশন নেওয়া হচ্ছে…" : "লোকেশন শেয়ার করুন"}
+                      </button>
+                    )}
+                    {locationError && (
+                      <p className="mt-1.5 text-[11px] font-medium text-amber-700">{locationError}</p>
+                    )}
+                  </div>
+                )}
+
+                {inCall && bookedSlip && (
+                  <div className="mt-3 w-full max-w-[320px] rounded-[10px] border border-emerald-200 bg-white px-3.5 py-3 text-left shadow-none">
+                    <p className="flex items-center gap-1.5 text-xs font-bold text-emerald-700">
+                      <CheckCircle2 size={14} /> বুকিং পাস তৈরি হয়েছে ({bookedSlip.reference})
+                    </p>
+                    <p className="mt-1 truncate text-xs font-bold text-slate-900">{bookedSlip.doctorName}</p>
+                    <p className="truncate text-[11px] text-slate-600">
+                      {bookedSlip.hospital} · ৳{bookedSlip.fee} · {bookedSlip.slotLabel}
+                    </p>
+                    <Link
+                      href={`/voice-slip/${encodeURIComponent(bookedSlip.appointmentId)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-2.5 flex min-h-9 w-full items-center justify-center rounded-lg bg-[#25D366] px-3 text-xs font-bold text-white hover:bg-[#1fb855]"
+                    >
+                      বুকিং পাস দেখুন / প্রিন্ট করুন
+                    </Link>
+                  </div>
+                )}
+
+                {inCall && !bookedSlip && recommendedDoctors.length > 0 && (
+                  <div className="mt-3 w-full max-w-[310px] rounded-[10px] border border-slate-200 bg-white px-3.5 py-2.5 text-left shadow-none">
+                    <p className="text-[11px] font-semibold text-sky-700">সুপারিশকৃত ডাক্তার</p>
+                    <p className="mt-0.5 truncate text-xs font-bold text-slate-900">{recommendedDoctors[0].name}</p>
+                    <p className="truncate text-[11px] text-slate-600">
+                      {recommendedDoctors[0].speciality} · ফি ৳{recommendedDoctors[0].consultationFeeBdt}
+                      {recommendedDoctors[0].distanceKm != null ? ` · ${recommendedDoctors[0].distanceKm} কিমি` : ""}
+                    </p>
+                  </div>
+                )}
+              </div>
             )}
           </div>
 
-          {/* Mobile exposes only mute and hang-up; the panel stays compact. */}
+          {/* Mobile bottom control dock (flat minimal box with light 10px corners, no 3D shadow). */}
           {!(ended && !inCall) && (
-            <div className="shrink-0 border-t border-slate-200 pt-2 max-[768px]:rounded-3xl max-[768px]:border max-[768px]:bg-white/90 max-[768px]:px-3 max-[768px]:pt-3 max-[768px]:shadow-sm">
-              <div className="flex items-start justify-center gap-5 max-[360px]:gap-3">
+            <div className="shrink-0 border-t border-slate-200 pt-2 max-[768px]:rounded-[10px] max-[768px]:border max-[768px]:border-slate-200 max-[768px]:bg-white max-[768px]:px-4 max-[768px]:py-3.5 max-[768px]:shadow-none">
+              <div className="flex items-start justify-center gap-6 max-[360px]:gap-3">
                 <ControlButton
                   onClick={toggleMute}
                   on={muted}
@@ -1462,7 +1732,7 @@ export function VoiceCallScreen({
                 <ControlButton
                   onClick={toggleSpeaker}
                   on={!loud}
-                  label={loud ? "স্পিকার" : "ইয়ারপিস"}
+                  label={loud ? "শব্দ কমান" : "শব্দ বাড়ান"}
                   icon={loud ? <Volume2 size={24} /> : <Volume1 size={24} />}
                 />
                 <ControlButton onClick={() => endCall("user")} danger label="শেষ" icon={<PhoneOff size={26} />} />

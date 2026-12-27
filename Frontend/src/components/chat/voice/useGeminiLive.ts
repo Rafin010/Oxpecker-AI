@@ -2,10 +2,43 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 
+export interface LiveDoctorOption {
+  rank: number;
+  isBestRecommended?: boolean;
+  id: string;
+  name: string;
+  degree: string;
+  speciality: string;
+  hospital: string;
+  location: string;
+  consultationFeeBdt: number;
+  rating: number;
+  experienceYears?: number;
+  distanceKm: number | null;
+  availableSlots: string[];
+}
+
+export interface LiveSlipPayload {
+  appointmentId: string;
+  reference: string;
+  patientName: string;
+  healthId: string | null;
+  doctorName: string;
+  speciality: string;
+  hospital: string;
+  location: string;
+  fee: number;
+  slotLabel: string;
+  slotPublished: boolean;
+}
+
 type LiveEvent =
-  | { type: "ready" | "turnComplete" | "interrupted" | "closed" }
+  | { type: "ready" | "turnComplete" | "interrupted" | "closed" | "location_required" }
   | { type: "audio"; audio: string }
   | { type: "transcription"; role: "user" | "assistant"; text: string }
+  | { type: "location_updated"; lat: number | null; lng: number | null; label: string | null }
+  | { type: "doctor_options"; doctors: LiveDoctorOption[] }
+  | { type: "booking_complete"; slip: LiveSlipPayload }
   | { type: "error"; code: string };
 
 function encodePcmBase64(samples: Float32Array): string {
@@ -245,5 +278,14 @@ export function useGeminiLive(
   const setLoud = useCallback((loud: boolean) => {
     volumeRef.current = loud ? 0.82 : 0.5;
   }, []);
-  return useMemo(() => ({ connect, disconnect, stopPlayback, setMuted, setLoud, connected }), [connect, disconnect, stopPlayback, setMuted, setLoud, connected]);
+  const sendLocation = useCallback((lat: number | null, lng: number | null, label?: string): boolean => {
+    const socket = socketRef.current;
+    if (!socket || socket.readyState !== WebSocket.OPEN) return false;
+    socket.send(JSON.stringify({ type: "location", lat, lng, ...(label ? { label } : {}) }));
+    return true;
+  }, []);
+  return useMemo(
+    () => ({ connect, disconnect, stopPlayback, setMuted, setLoud, sendLocation, connected }),
+    [connect, disconnect, stopPlayback, setMuted, setLoud, sendLocation, connected]
+  );
 }

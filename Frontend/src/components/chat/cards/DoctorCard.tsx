@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
+import { getDoctorSlug } from "@/lib/doctor-slug";
 import {
   Star,
   MapPin,
@@ -40,6 +41,11 @@ function getInitials(name: string): string {
 
 export function DoctorCard({ doctor }: { doctor: Doctor }) {
   const router = useRouter();
+  const profileTarget = doctor.id
+    ? getDoctorSlug({ id: doctor.id, name: doctor.name })
+    : "";
+  const profilePath = profileTarget ? `/doctors/${profileTarget}` : "/doctors";
+  const bookingPath = profileTarget ? `/doctors/${profileTarget}/book` : "/doctors";
 
   return (
     <motion.div
@@ -127,6 +133,7 @@ export function DoctorCard({ doctor }: { doctor: Doctor }) {
         <motion.button
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.97 }}
+          onClick={() => router.push(bookingPath)}
           className="flex-1 flex items-center justify-center gap-2 bg-[#09E083] hover:bg-[#07c972] text-slate-900 font-semibold py-2.5 px-4 rounded-xl text-sm transition-colors cursor-pointer"
         >
           <Calendar className="w-4 h-4" />
@@ -135,7 +142,7 @@ export function DoctorCard({ doctor }: { doctor: Doctor }) {
         <motion.button
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.97 }}
-          onClick={() => router.push(`/doctor/profile/${doctor.id || 'demo'}`)}
+          onClick={() => router.push(profilePath)}
           className="flex-1 flex items-center justify-center gap-2 border border-slate-300 hover:border-slate-400 text-slate-700 font-semibold py-2.5 px-4 rounded-xl text-sm transition-colors bg-white cursor-pointer"
         >
           <User className="w-4 h-4" />

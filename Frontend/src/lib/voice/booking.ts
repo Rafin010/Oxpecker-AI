@@ -46,7 +46,7 @@ async function resolvePatient(
         ],
       },
     }),
-    2500
+    6000
   ).catch(() => null);
   if (byEmailOrPhone) return byEmailOrPhone;
 
@@ -64,7 +64,7 @@ async function resolvePatient(
             organizationId: orgId,
           },
         }),
-        2500
+        6000
       );
       return created;
     } catch {
@@ -96,27 +96,9 @@ export async function createVoiceBooking(args: {
   symptomSummary: string;
 }): Promise<VoiceSlip> {
   const { user, doctor, slot } = args;
-  let activeDoctor;
-  try {
-    activeDoctor = await withDbTimeout(
-      prisma.doctor.findUnique({ where: { id: doctor.id }, select: { id: true, isActive: true } }),
-      2000
-    );
-  } catch (err) {
-    throw new DoctorDirectoryUnavailableError(err);
-  }
-  if (!activeDoctor?.isActive) throw new Error("doctor_unavailable");
-
   const patient = await resolvePatient(user, args.phone, args.patientName);
   const dateTime = slotDateTime(slot);
 
-  // The live Doctor row, clash check, and insert must be one atomic step.
-  // A doctor removed or deactivated after being suggested must never be
-  // recreated from stale session data.
-  // The clash check and insert must be ONE atomic step. Previously they were
-  // two statements, so two callers confirming at the same moment could both read
-  // "free" and both write — a double booking. Serializable isolation makes the
-  // second transaction fail and retry, where it then sees the clash.
   const slotPublished = Boolean(slot?.published && slot?.dateTimeISO);
 
   const bookOnce = async (): Promise<{ appointment: any; finalDateTime: Date; finalSlotLabel: string }> =>
@@ -132,8 +114,6 @@ export async function createVoiceBooking(args: {
           where: { doctorId: doctor.id, dateTime, status: { not: "cancelled" } },
         });
 
-        // Never silently move a confirmed booking to a different time. Ask the
-        // caller to choose and confirm another published slot.
         if (clash) throw new Error("slot_taken");
         const finalDateTime = dateTime;
         const finalSlotLabel = slot?.label || dateTime.toLocaleString("bn-BD");
@@ -151,23 +131,23 @@ export async function createVoiceBooking(args: {
             status: "pending",
             paymentStatus: "unpaid", // patients pay nothing to Oxpecker; the fee is paid at the chamber
             notes: [
-            "Voice assistant booking (source: voice).",
-            args.symptomSummary ? `সমস্যা: ${args.symptomSummary}` : "",
-            slotPublished ? "" : "Slot not published by clinic, clinic to confirm exact time by phone.",
-          ]
-            .filter(Boolean)
-            .join(" "),
+              "Voice assistant booking (source: voice).",
+              args.symptomSummary ? `সমস্যা: ${args.symptomSummary}` : "",
+              slotPublished ? "" : "Slot not published by clinic, clinic to confirm exact time by phone.",
+            ]
+              .filter(Boolean)
+              .join(" "),
           },
         });
         return { appointment, finalDateTime, finalSlotLabel };
       },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, maxWait: 5000, timeout: 10000 }
     );
 
   let booked: { appointment: any; finalDateTime: Date; finalSlotLabel: string } | null = null;
   for (let attempt = 0; attempt < 3 && !booked; attempt++) {
     try {
-      booked = await withDbTimeout(bookOnce(), 4000);
+      booked = await withDbTimeout(bookOnce(), 12000);
     } catch (err) {
       const code = (err as { code?: string })?.code;
       // 40001 = serialization failure (retryable), P2002 = the unique index on

@@ -49,10 +49,12 @@ export function findDoctorBySlugOrId(
   const bySlug = doctors.find((d) => getDoctorSlug(d) === normalized);
   if (bySlug) return bySlug;
 
-  // 2. Fallback: match legacy IDs (doc-17, 17, exact id)
+  // 2. Fallback: match legacy IDs (doc-17, doc_17, doc_01, 17, exact id)
+  const underscoreNormalized = normalized.replace(/^doc_0*/, "doc-");
   return doctors.find(
     (d) =>
       d.id.toLowerCase() === normalized ||
+      d.id.toLowerCase() === underscoreNormalized ||
       d.id.toLowerCase() === `doc-${normalized}` ||
       d.id.toLowerCase().replace(/^doc-/, "") === normalized
   );

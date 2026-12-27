@@ -38,29 +38,60 @@ export default function DoctorSettingsLayout({
   ];
 
   return (
-    <div className="flex flex-col lg:flex-row min-h-screen bg-slate-50 w-full overflow-hidden">
+    <div className="flex flex-col lg:flex-row min-h-screen lg:h-screen bg-slate-50 w-full lg:overflow-hidden">
       
       {/* Settings Sidebar */}
-      <aside className="w-full lg:w-[280px] bg-white border-r border-slate-200/90 flex flex-col shrink-0 h-auto lg:h-screen sticky top-0 shadow-xs z-20">
+      <aside className="w-full lg:w-[280px] bg-white border-b lg:border-b-0 lg:border-r border-slate-200/90 flex flex-col shrink-0 h-auto lg:h-screen sticky top-0 shadow-xs z-20">
         
         {/* Top Header: Official Brand Logo */}
-        <div className="h-16 px-5 border-b border-slate-100 flex items-center justify-between shrink-0 bg-white">
-          <Link href="/doctor/dashboard" className="flex items-center gap-2" title="Doctor Dashboard">
-            <Image
-              src="/images/Oxpecker_full_size.png"
-              alt="Oxpecker AI"
-              width={140}
-              height={36}
-              className="object-contain block transition-all"
-            />
-          </Link>
-          <span className="text-[10px] font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full border border-sky-200">
+        <div className="h-14 lg:h-16 px-4 lg:px-5 border-b border-slate-100 flex items-center justify-between shrink-0 bg-white">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              type="button"
+              onClick={() => router.push('/doctor/dashboard')}
+              className="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-100 text-slate-600 hover:text-sky-600 shrink-0"
+              aria-label="Back to Dashboard"
+            >
+              <ArrowLeft size={16} />
+            </button>
+            <Link href="/doctor/dashboard" className="flex items-center gap-2" title="Doctor Dashboard">
+              <Image
+                src="/images/Oxpecker_full_size.png"
+                alt="Oxpecker AI"
+                width={140}
+                height={36}
+                className="object-contain block transition-all"
+              />
+            </Link>
+          </div>
+          <span className="text-[10px] font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full border border-sky-200 shrink-0">
             DOCTOR
           </span>
         </div>
 
-        {/* Back to Dashboard Navigation Link */}
-        <div className="px-4 pt-3 pb-2 border-b border-slate-100">
+        {/* Mobile Horizontal Tabs (prevents tall sidebar from pushing profile off-screen) */}
+        <nav className="flex lg:hidden items-center gap-1.5 px-3 py-2.5 overflow-x-auto scrollbar-hide border-b border-slate-100 bg-white">
+          {settingsNav.map((item) => {
+            const isActive = pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                  isActive
+                    ? "bg-sky-600 text-white"
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                }`}
+              >
+                <item.icon size={13} />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+
+        {/* Back to Dashboard Navigation Link (Desktop) */}
+        <div className="hidden lg:block px-4 pt-3 pb-2 border-b border-slate-100">
           <button 
             type="button"
             onClick={() => router.push('/doctor/dashboard')}
@@ -71,8 +102,8 @@ export default function DoctorSettingsLayout({
           </button>
         </div>
 
-        {/* Doctor Identity Mini Profile Card */}
-        <div className="p-4 border-b border-slate-100 bg-slate-50/50">
+        {/* Doctor Identity Mini Profile Card (Desktop) */}
+        <div className="hidden lg:block p-4 border-b border-slate-100 bg-slate-50/50">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-slate-800 border border-sky-400/40 relative overflow-hidden shrink-0 shadow-2xs">
               <Image
@@ -95,7 +126,7 @@ export default function DoctorSettingsLayout({
         </div>
 
         {/* Navigation List */}
-        <nav className="flex-1 px-3 py-3 space-y-1 overflow-y-auto scrollbar-hide">
+        <nav className="hidden lg:block flex-1 px-3 py-3 space-y-1 overflow-y-auto scrollbar-hide">
           <div className="px-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
             Doctor Settings
           </div>
@@ -122,7 +153,7 @@ export default function DoctorSettingsLayout({
         </nav>
         
         {/* FIXED BOTTOM SECTION: Settings & Logout Button Permanently Anchored */}
-        <div className="p-3 border-t border-slate-200/90 bg-white space-y-1.5 shrink-0 shadow-xs">
+        <div className="hidden lg:block p-3 border-t border-slate-200/90 bg-white space-y-1.5 shrink-0 shadow-xs">
           <Link
             href="/doctor/settings"
             className={`
@@ -149,7 +180,7 @@ export default function DoctorSettingsLayout({
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 flex flex-col h-screen overflow-y-auto bg-slate-50 relative">
+      <main className="flex-1 flex flex-col min-h-0 lg:h-screen overflow-y-auto bg-slate-50 relative">
         <div className="max-w-4xl w-full mx-auto p-4 sm:p-8 lg:p-10 pb-24">
           {children}
         </div>

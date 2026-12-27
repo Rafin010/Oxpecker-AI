@@ -89,6 +89,11 @@ export const PUBLIC_ROUTES: string[] = [
   "/embed",         // Public 2-line embeddable clinic booking widget
   "/demo",          // Public 60-second Judge Demo route
   "/business-model", // Public Unified Business Model & Worldwide Readiness page
+  "/pitchdeck",     // Public Web Pitch Deck Viewer
+  "/pitch-deck",
+  "/pitch",
+  "/slide",
+  "/slides",
 ];
 
 // ── 3. Route Authorization Check ────────────────────────────────

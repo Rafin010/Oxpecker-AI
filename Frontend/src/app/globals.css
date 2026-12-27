@@ -69,6 +69,26 @@
     display: none;
   }
 
+  @media (max-width: 768px) {
+    [data-voice-call-open="true"] main,
+    [data-voice-call-open="true"] header,
+    [data-voice-call-open="true"] aside {
+      visibility: hidden;
+      pointer-events: none;
+    }
+  }
+
+  @keyframes oxpeckerCallSwitch {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
   /* =========================================
      PREMIUM SPATIAL SHADOWS (APPLE/STRIPE-LIKE)
      ========================================= */
@@ -480,4 +500,37 @@
 .tj-font *::after {
   font-family: "Hind Siliguri", "Noto Sans Bengali", "Nirmala UI", sans-serif !important;
   letter-spacing: normal;
+}
+
+/* =========================================
+   /video — full-screen kiosk intro video
+   Zero chrome: no scroll, no cursor, no selection, no native video controls.
+   ========================================= */
+html.ox-video-mode,
+html.ox-video-mode body {
+  background: #000000 !important;
+  overflow: hidden !important;
+  height: 100% !important;
+  overscroll-behavior: none;
+  cursor: none !important;
+}
+
+html.ox-video-mode *,
+html.ox-video-mode *::before,
+html.ox-video-mode *::after {
+  cursor: none !important;
+  -webkit-touch-callout: none !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+}
+
+html.ox-video-mode video::-webkit-media-controls,
+html.ox-video-mode video::-webkit-media-controls-enclosure,
+html.ox-video-mode video::-webkit-media-controls-panel,
+html.ox-video-mode video::-webkit-media-controls-overlay-play-button,
+html.ox-video-mode video::-internal-media-controls-overlay-cast-button {
+  display: none !important;
+  -webkit-appearance: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
 }

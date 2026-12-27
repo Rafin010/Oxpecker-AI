@@ -2,12 +2,13 @@
 
 import { usePathname } from "next/navigation";
 import { AwwwardsNav } from "./AwwwardsNav";
+import { isChatRoute } from "@/lib/chat-crypto";
 
 export function MobileBottomNav() {
   const pathname = usePathname();
 
   // Hide on chat, messages, and prescription editor pages where bottom fixed input/actions exist
-  if (pathname === "/chat" || pathname.includes("/messages") || pathname.includes("/prescription/new")) {
+  if (isChatRoute(pathname) || pathname.includes("/messages") || pathname.includes("/prescription/new")) {
     return null;
   }
 

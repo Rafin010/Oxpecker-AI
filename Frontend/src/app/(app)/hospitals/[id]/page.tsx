@@ -78,9 +78,9 @@ const hospital = {
   ],
   
   doctors: [
-    { id: "doc_01", name: "Dr. Farzana Alam", spec: "Gynecologist", exp: "15 Years", fee: 1000, img: "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=300&h=300&fit=crop" },
-    { id: "doc_02", name: "Dr. Shafiqul Islam", spec: "Cardiologist", exp: "20 Years", fee: 1500, img: "https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=300&h=300&fit=crop" },
-    { id: "doc_03", name: "Dr. Ahmed Reza", spec: "Neurologist", exp: "12 Years", fee: 1200, img: "https://i.pravatar.cc/300?u=doc3" },
+    { id: "doc-1", name: "Professor Dr. SK Nurul Fattah Rumi", spec: "ENT Specialist", exp: "11 Years", fee: 800, img: "https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=300&h=300&fit=crop" },
+    { id: "doc-10", name: "Dr. Most. Bilkis Fatema", spec: "Surgery", exp: "15 Years", fee: 500, img: "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=300&h=300&fit=crop" },
+    { id: "doc-12", name: "Professor Dr. Ali Hossain", spec: "Medicine", exp: "20 Years", fee: 800, img: "https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=300&h=300&fit=crop" },
   ],
   
   gallery: [

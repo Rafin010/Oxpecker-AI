@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback, useMemo, Suspense } from "react";
-import { useSearchParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { WelcomeScreen } from "@/components/chat/WelcomeScreen";
 import { ChatInput, ChatMode, COMPOSER_CATEGORIES } from "@/components/chat/ChatInput";
 import { MessageBubble } from "@/components/chat/MessageBubble";
@@ -16,6 +16,7 @@ import { useAuth } from "@/context/AuthContext";
 import { apiGetProfile } from "@/lib/api";
 import { requestMedicalDocumentConsent } from "@/lib/medical-document-client";
 import { isVoiceAssistantEnabled } from "@/lib/voice/flags";
+import { getChatSessionUrl, isValidChatSessionId } from "@/lib/chat-crypto";
 
 type EmergencyAlert = {
   type: string;
@@ -27,13 +28,21 @@ type EmergencyAlert = {
 
 function ChatContent() {
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const params = useParams<{ sessionId?: string }>();
   const initialQuery = searchParams?.get("q");
   const rawCategoryParam = searchParams?.get("category") || searchParams?.get("mode");
   const autoSentRef = useRef(false);
 
-  const { activeThreadId, getActiveThread, addMessageToThread, createNewThread, updateMessageInThread, updateThreadTitle, isLoaded } = useChatHistory();
+  const routeSessionId =
+    typeof params?.sessionId === "string" ? decodeURIComponent(params.sessionId) : undefined;
+
+  const { threads, activeThreadId, switchThread, getActiveThread, addMessageToThread, createNewThread, updateMessageInThread, updateThreadTitle, isLoaded } = useChatHistory();
   const { user } = useAuth();
   const [patientProfile, setPatientProfile] = useState<any>(null);
+  const threadsRef = useRef(threads);
+  threadsRef.current = threads;
+  const creatingForEmptyRef = useRef(false);
 
   // Live Patient Profile Sync for AI Grounding
   useEffect(() => {
@@ -50,12 +59,29 @@ function ChatContent() {
     return () => { isMounted = false; };
   }, []);
   
-  // Create a thread if none exists on mount, but ONLY after localStorage is loaded
+  // Sync URL <-> encrypted chat session cleanly without reverting new-session navigation.
   useEffect(() => {
-    if (isLoaded && !activeThreadId) {
-      createNewThread("New Chat");
+    if (!isLoaded) return;
+
+    if (routeSessionId && isValidChatSessionId(routeSessionId)) {
+      creatingForEmptyRef.current = false;
+      const exists = threadsRef.current.some((t) => t.id === routeSessionId);
+      if (!exists) {
+        createNewThread("New Chat", routeSessionId);
+      } else {
+        switchThread(routeSessionId);
+      }
+      return;
     }
-  }, [isLoaded, activeThreadId, createNewThread]);
+
+    // Wait for initial ?q= query auto-send before creating/replacing the URL session
+    if (initialQuery && !autoSentRef.current) return;
+    if (creatingForEmptyRef.current) return;
+    creatingForEmptyRef.current = true;
+
+    const freshId = createNewThread("New Chat");
+    router.replace(getChatSessionUrl(freshId));
+  }, [isLoaded, routeSessionId, initialQuery, router, switchThread, createNewThread]);
 
   const activeThread = getActiveThread();
   const messages = useMemo(() => activeThread?.messages || [], [activeThread?.messages]);
@@ -108,7 +134,11 @@ function ChatContent() {
 
     // Determine thread ID and title for Sidebar
     const threadTitleToUse = activeMode?.title || (userMsgContent.length > 25 ? userMsgContent.substring(0, 25) + "..." : userMsgContent);
-    const threadIdToUse = activeThreadId || createNewThread(threadTitleToUse);
+    const threadIdToUse = (routeSessionId ? activeThreadId : null) || createNewThread(threadTitleToUse);
+    if (!routeSessionId && !creatingForEmptyRef.current) {
+      creatingForEmptyRef.current = true;
+      router.replace(getChatSessionUrl(threadIdToUse));
+    }
     if (activeMode?.title) {
       updateThreadTitle(threadIdToUse, activeMode.title);
     }

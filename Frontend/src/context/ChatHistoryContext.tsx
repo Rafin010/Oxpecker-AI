@@ -1,6 +1,16 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from "react";
+import { useAuth } from "@/context/AuthContext";
+import {
+  ENCRYPTED_CHAT_VAULT_KEY,
+  LEGACY_CHAT_STORAGE_KEY,
+  decryptChatVault,
+  encryptChatVault,
+  generateChatSessionId,
+  isValidChatSessionId,
+  type EncryptedChatVault,
+} from "@/lib/chat-crypto";
 
 export type Message = {
   id: string;
@@ -18,12 +28,13 @@ export type ChatThread = {
   messages: Message[];
   createdAt: number;
   updatedAt: number;
+  encrypted?: boolean;
 };
 
 interface ChatHistoryContextType {
   threads: ChatThread[];
   activeThreadId: string | null;
-  createNewThread: (title?: string) => string;
+  createNewThread: (title?: string, explicitId?: string) => string;
   switchThread: (id: string | null) => void;
   deleteThread: (id: string) => void;
   addMessageToThread: (threadId: string, message: Message) => void;
@@ -41,7 +52,8 @@ function sanitizeChatThreads(raw: unknown): ChatThread[] {
   for (const item of raw) {
     if (!item || typeof item !== "object") continue;
     const t = item as Record<string, unknown>;
-    const id = typeof t.id === "string" && t.id.trim() ? t.id : `thread_${Date.now()}_${clean.length}`;
+    const rawId = typeof t.id === "string" ? t.id.trim() : "";
+    const id = rawId && isValidChatSessionId(rawId) ? rawId : generateChatSessionId();
     const title = typeof t.title === "string" && t.title.trim() ? t.title : "New Chat";
     const createdAt = typeof t.createdAt === "number" && Number.isFinite(t.createdAt) ? t.createdAt : Date.now();
     const updatedAt = typeof t.updatedAt === "number" && Number.isFinite(t.updatedAt) ? t.updatedAt : createdAt;
@@ -57,73 +69,116 @@ function sanitizeChatThreads(raw: unknown): ChatThread[] {
         ...(typeof m.imageName === "string" ? { imageName: m.imageName } : {}),
         ...(typeof m.fileSize === "string" ? { fileSize: m.fileSize } : {}),
       }));
-    clean.push({ id, title, messages, createdAt, updatedAt });
+    clean.push({ id, title, messages, createdAt, updatedAt, encrypted: true });
   }
   return clean;
 }
 
 export function ChatHistoryProvider({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  const vaultScope = (user?.id || user?.email || "guest").trim().toLowerCase();
+
   const [threads, setThreads] = useState<ChatThread[]>([]);
   const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
+  const saveSeqRef = useRef(0);
 
-  // Load from localStorage on mount with strict schema sanitization
+  // Load and decrypt chat sessions from AES-256-GCM vault (migrating any legacy plaintext history)
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem("oxpecker_chat_history");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        const sanitized = sanitizeChatThreads(parsed);
-        setThreads(sanitized);
-        if (sanitized.length === 0) {
-          localStorage.removeItem("oxpecker_chat_history");
-        }
-      }
-    } catch (e) {
-      console.error("Failed to parse chat history, resetting cache:", e);
+    let active = true;
+    setIsLoaded(false);
+
+    async function loadVault() {
+      let recovered: ChatThread[] = [];
       try {
-        localStorage.removeItem("oxpecker_chat_history");
-      } catch {}
-    }
-    setIsLoaded(true);
-  }, []);
+        const encryptedRaw = localStorage.getItem(ENCRYPTED_CHAT_VAULT_KEY);
+        if (encryptedRaw) {
+          const parsedVault = JSON.parse(encryptedRaw) as EncryptedChatVault;
+          const decrypted = await decryptChatVault<ChatThread>(parsedVault, vaultScope);
+          recovered = sanitizeChatThreads(decrypted);
+        } else {
+          const legacyRaw = localStorage.getItem(LEGACY_CHAT_STORAGE_KEY);
+          if (legacyRaw) {
+            const parsedLegacy = JSON.parse(legacyRaw);
+            recovered = sanitizeChatThreads(parsedLegacy);
+          }
+        }
+      } catch (e) {
+        console.error("Failed to decrypt chat vault, resetting cache:", e);
+        recovered = [];
+      }
 
-  // Save to localStorage on change
+      if (!active) return;
+      setThreads(recovered);
+      setIsLoaded(true);
+    }
+
+    void loadVault();
+    return () => {
+      active = false;
+    };
+  }, [vaultScope]);
+
+  // Persist sanitized threads encrypted with AES-256-GCM; never retain plaintext chat history
   useEffect(() => {
-    if (isLoaded) {
-      const localSafeThreads = threads.map((thread) => ({
-        ...thread,
-        messages: thread.messages.map((message) => message.sensitive
-          ? { ...message, content: "Prescription scan details are not retained in local chat history. If the scan was saved, review it in Reports." }
-          : message),
-      }));
-      localStorage.setItem("oxpecker_chat_history", JSON.stringify(localSafeThreads));
-    }
-  }, [threads, isLoaded]);
+    if (!isLoaded) return;
+    const seq = ++saveSeqRef.current;
+    const localSafeThreads: ChatThread[] = threads.map((thread) => ({
+      ...thread,
+      encrypted: true,
+      messages: thread.messages.map((message) =>
+        message.sensitive
+          ? {
+              ...message,
+              content:
+                "Prescription scan details are not retained in local chat history. If the scan was saved, review it in Reports.",
+            }
+          : message
+      ),
+    }));
 
-  const createNewThread = (title: string = "New Chat") => {
+    void (async () => {
+      try {
+        const vault = await encryptChatVault(localSafeThreads, vaultScope);
+        if (seq !== saveSeqRef.current) return;
+        if (vault) {
+          localStorage.setItem(ENCRYPTED_CHAT_VAULT_KEY, JSON.stringify(vault));
+          localStorage.removeItem(LEGACY_CHAT_STORAGE_KEY);
+        }
+      } catch (e) {
+        console.error("Failed to encrypt chat sessions:", e);
+      }
+    })();
+  }, [threads, isLoaded, vaultScope]);
+
+  const createNewThread = useCallback((title: string = "New Chat", explicitId?: string) => {
+    const id =
+      explicitId && isValidChatSessionId(explicitId) ? explicitId : generateChatSessionId();
+    const now = Date.now();
     const newThread: ChatThread = {
-      id: `thread_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
+      id,
       title,
       messages: [],
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
+      createdAt: now,
+      updatedAt: now,
+      encrypted: true,
     };
-    setThreads((prev) => [newThread, ...prev]);
-    setActiveThreadId(newThread.id);
-    return newThread.id;
-  };
-
-  const switchThread = (id: string | null) => {
+    setThreads((prev) => {
+      if (prev.some((t) => t.id === id)) return prev;
+      return [newThread, ...prev];
+    });
     setActiveThreadId(id);
-  };
+    return id;
+  }, []);
 
-  const deleteThread = (id: string) => {
+  const switchThread = useCallback((id: string | null) => {
+    setActiveThreadId(id);
+  }, []);
+
+  const deleteThread = useCallback((id: string) => {
     setThreads((prev) => prev.filter((t) => t.id !== id));
-    if (activeThreadId === id) {
-      setActiveThreadId(null);
-    }
-  };
+    setActiveThreadId((curr) => (curr === id ? null : curr));
+  }, []);
 
   const addMessageToThread = (threadId: string, message: Message) => {
     setThreads((prev) =>

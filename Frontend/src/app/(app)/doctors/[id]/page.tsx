@@ -275,7 +275,7 @@ export default function DoctorProfilePage({ params }: { params: Promise<{ id: st
   const isGuest = !user;
 
   const [doctor, setDoctor] = useState<DoctorProfile | null>(null);
-  const [isLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [doctorNotFound, setDoctorNotFound] = useState(false);
   const [imageError, setImageError] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -296,19 +296,51 @@ export default function DoctorProfilePage({ params }: { params: Promise<{ id: st
   }, []);
 
   useEffect(() => {
+    let active = true;
     const rawId = resolvedParams.id;
     const doc = findDoctorBySlugOrId(mockDoctors, rawId);
 
-    // SAFETY: never substitute another doctor's profile for an unknown ID.
     if (doc) {
       setDoctor(doc);
+      setDoctorNotFound(false);
+      setIsLoading(false);
       const canonicalSlug = getDoctorSlug(doc);
       if (rawId !== canonicalSlug && typeof window !== "undefined") {
         window.history.replaceState(null, "", `/doctors/${canonicalSlug}`);
       }
-    } else {
-      setDoctorNotFound(true);
+      return () => {
+        active = false;
+      };
     }
+
+    // Fallback to live PostgreSQL doctors & registered doctor profiles API
+    setIsLoading(true);
+    setDoctorNotFound(false);
+    fetch(`/api/doctors/${encodeURIComponent(rawId)}`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active) return;
+        if (data?.doctor) {
+          setDoctor(data.doctor);
+          setDoctorNotFound(false);
+          const canonicalSlug = data.canonicalSlug || getDoctorSlug(data.doctor);
+          if (rawId !== canonicalSlug && typeof window !== "undefined") {
+            window.history.replaceState(null, "", `/doctors/${canonicalSlug}`);
+          }
+        } else {
+          setDoctorNotFound(true);
+        }
+      })
+      .catch(() => {
+        if (active) setDoctorNotFound(true);
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, [resolvedParams.id]);
 
   const handleBookingClick = () => {
